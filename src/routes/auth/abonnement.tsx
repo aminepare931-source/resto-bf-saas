@@ -88,11 +88,11 @@ function AbonnementBasiquePage() {
               </li>
               <li className="flex items-start gap-3">
                 <span className="text-emerald-deep mt-0.5">✓</span>
-                <span>Menu jusqu'à 10 plats</span>
+                <span>Menu jusqu'à 15 plats</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="text-emerald-deep mt-0.5">✓</span>
-                <span>Commandes en ligne avec suivi en direct</span>
+                <span>Commandes WhatsApp en 1 clic</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="text-emerald-deep mt-0.5">✓</span>

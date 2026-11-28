@@ -87,13 +87,13 @@ export function featureEnabled(
 /** Nombre max de plats selon les cases cochées (la plus généreuse l'emporte). */
 export function menuLimit(has: (id: string) => boolean): number {
   if (has("menu-illimite")) return Number.POSITIVE_INFINITY;
-  if (has("menu-30-plats")) return 30;
-  return 10;
+  if (has("menu-50-plats")) return 50;
+  return 15;
 }
 
 /** Nombre max de photos en galerie. */
 export function galleryPhotoLimit(has: (id: string) => boolean): number {
-  return has("galerie-illimitee") ? Number.POSITIVE_INFINITY : 12;
+  return has("galerie-illimitee") ? 60 : 12;
 }
 
 export const GALLERY_VIDEO_LIMIT = 6;

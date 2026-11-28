@@ -14,17 +14,6 @@ import {
 
 export function PricingSection() {
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
-  const [dailyOrders, setDailyOrders] = useState<number>(30);
-
-  // ROI Calculator Calculations
-  // Average meal ticket: 2,500 FCFA
-  // Commission on standard delivery apps: ~15%
-  // RestoBF commission: 0%
-  const avgTicket = 2500;
-  const monthlyVolume = dailyOrders * 30 * avgTicket;
-  const deliveryAppCommissions = Math.round(monthlyVolume * 0.15);
-  const restoBfCost = billingCycle === "monthly" ? 5000 : 4000;
-  const monthlySavings = deliveryAppCommissions - restoBfCost;
 
   const plans = [
     {
@@ -34,17 +23,19 @@ export function PricingSection() {
       desc: "Idéal pour tester l'impact du menu QR Code sans aucun engagement.",
       monthlyPrice: 0,
       yearlyPrice: 0,
-      period: "100% gratuit pendant 30j",
+      period: "gratuit pendant 30 jours",
       popular: false,
       accentColor: "#1b8354",
       cta: "Démarrer l'essai gratuit",
       href: "/auth/inscription" as const,
       features: [
-        "Menu digital QR Code (jusqu'à 10 plats)",
-        "Commandes WhatsApp directes en 1-clic",
-        "1 Template classique personnalisable",
-        "Génération de QR Code haute résolution",
-        "Support WhatsApp réactif 7j/7",
+        "Menu digital QR Code (jusqu'à 15 plats) avec catégories",
+        "Commandes WhatsApp directes en 1 clic",
+        "Réservations simples par formulaire",
+        "Template Classique",
+        "QR Code du restaurant",
+        "Statistiques essentielles",
+        "Support par WhatsApp, jours ouvrés (réponse sous 48 h)",
         "Puis 2 500 FCFA / mois après l'essai",
       ],
     },
@@ -61,13 +52,15 @@ export function PricingSection() {
       cta: "Choisir la formule Standard",
       href: "/auth/inscription" as const,
       features: [
-        "Menu jusqu'à 35 plats & boissons avec options",
-        "Commandes WhatsApp illimitées & formatées",
-        "4 Templates premium 3D au choix",
-        "Écran Cuisine KDS & suivi des bons en direct",
-        "Avis clients & galerie photos HD",
-        "Réservations de tables avec notifications",
-        "Paiement Mobile Money (Orange & Moov)",
+        "Tout le Basique, plus :",
+        "Menu jusqu'à 50 plats",
+        "Panier, historique et notifications de commandes",
+        "QR Code par table",
+        "Écran cuisine avec suivi des commandes",
+        "Réservations avancées",
+        "4 templates Standard et personnalisation des couleurs",
+        "Avis clients et galerie de 12 photos",
+        "Support par WhatsApp, réponse sous 24 h",
       ],
     },
     {
@@ -77,19 +70,25 @@ export function PricingSection() {
       desc: "Pour grands établissements, lounges VIP et enseignes multi-salles.",
       monthlyPrice: 7500,
       yearlyPrice: 6000, // 20% discount (72,000 FCFA / an)
-      period: billingCycle === "monthly" ? "/ mois" : "/ mois (facturé annuellement)",
+      period:
+        billingCycle === "monthly"
+          ? "/ mois, prix de lancement"
+          : "/ mois, prix de lancement (facturé annuellement)",
       popular: false,
       accentColor: "#996800",
       cta: "Passer en Premium VIP",
       href: "/auth/inscription" as const,
       features: [
-        "Menu illimité & catégories personnalisées",
-        "Les 5 Templates 3D d'exception inclus",
-        "Facturation PDF avec logo & entête personnalisée",
-        "Gestion d'équipe complète & droits par PIN",
-        "Statistiques détaillées & rapports de ventes",
-        "Gestion des stocks & alertes ingrédients",
-        "Accompagnement & paramétrage VIP offert",
+        "Tout le Standard, plus :",
+        "Menu illimité",
+        "4 templates Premium, couleurs et police personnalisables",
+        "QR Code personnalisé (logo, couleurs)",
+        "Facturation PDF avec logo et en-tête personnalisés",
+        "Gestion des stocks et alertes de stock bas",
+        "Statistiques détaillées et rapports de ventes",
+        "Galerie jusqu'à 60 photos",
+        "Support prioritaire par WhatsApp, même jour ouvré",
+        "Bientôt : connexion du staff par PIN, rappels de réservation",
       ],
     },
   ];
@@ -123,8 +122,8 @@ export function PricingSection() {
 
         <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">
           Payer au mois ou économisez jusqu'à <strong className="text-terracotta-deep">20%</strong>{" "}
-          avec l'engagement annuel. Essai gratuit de 30 jours sans carte bancaire sur toutes les
-          formules.
+          avec l'engagement annuel. Essai gratuit de 30 jours sans carte bancaire. Les fonctions
+          marquées « Bientôt » ne sont pas encore disponibles.
         </p>
 
         {/* Billing Toggle (Monthly vs Yearly) */}
@@ -286,15 +285,14 @@ export function PricingSection() {
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-terracotta-tint border border-terracotta/20 text-xs font-bold text-terracotta-deep">
               <ShieldCheck className="w-4 h-4 text-terracotta" />
-              <span>Inclus avec votre abonnement</span>
+              <span>Aide au démarrage</span>
             </div>
             <h3 className="text-xl sm:text-3xl font-black text-foreground">
-              Déploiement <span className="text-terracotta-deep">100% Clé en Main</span> & Sans
-              Effort
+              Démarrer <span className="text-terracotta-deep">sans vous compliquer la vie</span>
             </h3>
             <p className="text-xs sm:text-sm text-muted-foreground">
-              Vous n'avez rien à configurer de complexe. Notre équipe locale au Burkina Faso
-              s'occupe de tout pour que votre établissement soit opérationnel dès aujourd'hui.
+              Vous n'avez rien à configurer de complexe. Nous vous aidons à démarrer au Burkina Faso :
+              saisie du menu, QR Code et prise en main de l'équipe.
             </p>
           </div>
 
@@ -305,11 +303,11 @@ export function PricingSection() {
                 1
               </div>
               <h4 className="text-xs sm:text-sm font-bold text-foreground">
-                Saisie de votre Menu Offerte
+                Saisie de votre menu
               </h4>
               <p className="hidden sm:block text-xs text-muted-foreground leading-relaxed">
-                Envoyez-nous simplement la photo de votre carte papier actuelle sur WhatsApp. Nous
-                saisissons tous vos plats, tarifs et photos en 24h.
+                Envoyez la photo de votre carte papier sur WhatsApp. La saisie est un service
+                d'installation, proposé sur devis selon la taille de votre carte.
               </p>
             </div>
 
@@ -341,10 +339,10 @@ export function PricingSection() {
               <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-terracotta-tint text-terracotta-deep flex items-center justify-center font-bold text-base sm:text-lg group-hover:scale-110 transition-transform">
                 4
               </div>
-              <h4 className="text-xs sm:text-sm font-bold text-foreground">Assistance WhatsApp 7j/7</h4>
+              <h4 className="text-xs sm:text-sm font-bold text-foreground">Assistance WhatsApp</h4>
               <p className="hidden sm:block text-xs text-muted-foreground leading-relaxed">
-                Une équipe basée à Ouagadougou et Bobo-Dioulasso disponible 7 jours sur 7 pour vous
-                assister à tout moment.
+                Réponse par WhatsApp les jours ouvrés : sous 48 h en Basique, 24 h en Standard,
+                le jour même en Premium.
               </p>
             </div>
           </div>
@@ -357,10 +355,10 @@ export function PricingSection() {
               </div>
               <div>
                 <strong className="text-foreground block font-bold">
-                  Garantie Risque Zéro — 30 Jours d'Essai Totalement Gratuits
+                  30 jours d'essai gratuit
                 </strong>
                 <span className="text-muted-foreground">
-                  Testez sur le terrain dans votre maquis ou restaurant sans sortir 1 seul franc.
+                  Testez dans votre maquis ou restaurant sans payer. Abonnement à partir de 2 500 FCFA/mois ensuite.
                 </span>
               </div>
             </div>
@@ -384,11 +382,11 @@ export function PricingSection() {
             Grandes Enseignes & Multi-Salles
           </span>
           <h4 className="text-lg font-extrabold text-foreground">
-            Besoin d'une plateforme personnalisée avec votre propre nom de domaine (.bf / .com) ?
+            Besoin de votre propre nom de domaine (.bf / .com) ?
           </h4>
           <p className="text-xs text-muted-foreground">
-            Notre équipe au Burkina vous accompagne de A à Z (Nom de domaine, installation sur
-            place, formation du personnel).
+            Le domaine est un service à part, sur devis : achat, configuration, renouvellement et
+            transfert à la fin du contrat sont définis avec vous.
           </p>
         </div>
 
