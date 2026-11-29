@@ -84,7 +84,7 @@ function AbonnementBasiquePage() {
             <ul className="max-w-md mx-auto space-y-3 text-left mb-8">
               <li className="flex items-start gap-3">
                 <span className="text-emerald-deep mt-0.5">✓</span>
-                <span>5 templates au choix</span>
+                <span>4 templates au choix</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="text-emerald-deep mt-0.5">✓</span>

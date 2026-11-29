@@ -8,7 +8,7 @@ import type { PlanKey } from "@/lib/plans";
  * Le rendu réel d'un template est dans components/public/render-template.tsx, et le
  * niveau de forfait requis est celui du champ `tier` (voir aussi templateTier dans plans.ts).
  *
- * Répartition : Basique = Classique + 4 templates simples (« std-* ») ; Standard = les 4 « prem-* »
+ * Répartition : Basique = 4 templates simples (« std-* ») ; Standard = les 4 « prem-* »
  * (anciens Premium) ; Premium = les 4 « pm-* » (motion design). Les identifiants historiques sont
  * conservés pour ne casser aucun site existant : le niveau se lit dans `tier`, pas dans le préfixe.
  */
@@ -125,14 +125,6 @@ export const TEMPLATE_CATALOG: TemplateEntry[] = [
     tier: "basique",
     vibe: "linear-gradient(135deg, #d4c4b0, #0b0f19)",
     features: ["Typographie nette", "Navigation fluide", "Adaptatif mobile"],
-  },
-  {
-    id: "gratuit-classique",
-    name: "Classique Swiss",
-    tagline: "Minimalisme noir & blanc",
-    tier: "basique",
-    vibe: "linear-gradient(135deg, #1f1f2e, #0a0a0f)",
-    features: ["Sobre & rapide", "Essentiel menu", "Inclus dans tous les forfaits"],
   },
 ];
 

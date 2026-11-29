@@ -62,7 +62,7 @@ export function effectiveTemplateFor(
   if (template && tiers.includes(templateTier(template))) return template;
   if (tiers.includes("premium")) return "pm-aurum";
   if (tiers.includes("standard")) return "std-soleil";
-  return "gratuit-classique";
+  return "std-soleil";
 }
 
 /* ---------------- Fonctionnalités ---------------- */

@@ -38,7 +38,6 @@ const Moderne = React.lazy(() =>
   import("./templates/tpl-moderne").then((m) => ({ default: m.TplModerne })),
 );
 const Nuit = React.lazy(() => import("./templates/tpl-nuit").then((m) => ({ default: m.TplNuit })));
-const Classique = React.lazy(() => import("./templates").then((m) => ({ default: m.TplClassique })));
 
 function TemplateFallback() {
   return (
@@ -83,10 +82,11 @@ function pick(template: string | null): React.LazyExoticComponent<(p: TemplatePr
     case "nuit":
     case "std-nuit":
       return Nuit;
+    // Le template « Classique » a été retiré : les sites qui l'utilisaient encore affichent Soleil.
     case "classique":
     case "gratuit-classique":
     default:
-      return Classique;
+      return Soleil;
   }
 }
 

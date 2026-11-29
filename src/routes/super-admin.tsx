@@ -746,7 +746,6 @@ function SuperAdminDashboard() {
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {[
-                      { id: "gratuit-classique", name: "Classique", plan: "basique" },
                       { id: "std-soleil", name: "Soleil", plan: "basique" },
                       { id: "std-savane", name: "Savane", plan: "basique" },
                       { id: "std-marche", name: "Vert", plan: "basique" },

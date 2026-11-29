@@ -23,7 +23,6 @@ export type AdminResto = {
 const PLANS = ["trial", "basique", "standard", "premium", "sur_mesure", "gratuit"];
 const STATUSES = ["trial", "active", "expired", "suspended", "cancelled"];
 const TEMPLATES = [
-  "gratuit-classique",
   "std-soleil",
   "std-savane",
   "std-marche",
