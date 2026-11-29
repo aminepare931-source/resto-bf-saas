@@ -83,7 +83,7 @@ function PublicRestaurantPage() {
           email: "contact@restobf.com",
           logo_url: null,
           plan: "premium",
-          template: tpl || "prem-royal",
+          template: tpl || "pm-aurum",
         });
         setMenu(demoData.menu);
         setReviews(demoData.reviews);

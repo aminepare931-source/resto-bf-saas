@@ -58,7 +58,7 @@ export function PricingSection() {
         "QR Code par table",
         "Écran cuisine avec suivi des commandes",
         "Réservations avancées",
-        "4 templates Standard et personnalisation des couleurs",
+        "8 templates Standard et personnalisation des couleurs",
         "Avis clients et galerie de 12 photos",
         "Support par WhatsApp, réponse sous 24 h",
       ],
@@ -81,7 +81,7 @@ export function PricingSection() {
       features: [
         "Tout le Standard, plus :",
         "Menu illimité",
-        "4 templates Premium, couleurs et police personnalisables",
+        "4 templates Premium en motion design : scroll fluide, animations, menu interactif",
         "QR Code personnalisé (logo, couleurs)",
         "Facturation PDF avec logo et en-tête personnalisés",
         "Gestion des stocks et alertes de stock bas",

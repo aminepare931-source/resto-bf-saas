@@ -751,15 +751,17 @@ function SuperAdminDashboard() {
                       { id: "std-savane", name: "Savane", plan: "standard" },
                       { id: "std-marche", name: "Vert", plan: "standard" },
                       { id: "std-moderne", name: "Épuré", plan: "standard" },
-                      { id: "prem-royal", name: "Palais Royal", plan: "premium" },
-                      { id: "prem-nuit", name: "Aurum Nuit", plan: "premium" },
-                      { id: "prem-feu", name: "Ignis Feu", plan: "premium" },
-                      { id: "prem-luxe", name: "Luxe Grill", plan: "premium" },
+                      { id: "prem-royal", name: "Palais Royal", plan: "standard" },
+                      { id: "prem-nuit", name: "Aurum Nuit", plan: "standard" },
+                      { id: "prem-feu", name: "Ignis Feu", plan: "standard" },
+                      { id: "prem-luxe", name: "Luxe Grill", plan: "standard" },
+                      { id: "pm-aurum", name: "Aurum", plan: "premium" },
+                      { id: "pm-braise", name: "Braise", plan: "premium" },
+                      { id: "pm-neon", name: "Néon Lounge", plan: "premium" },
+                      { id: "pm-terroir", name: "Terroir Solaire", plan: "premium" },
                     ].map((tpl) => {
                       const canUse =
-                        r.plan === "premium"
-                          ? tpl.plan === "premium"
-                          : tpl.plan === "basique" || tpl.plan === "standard";
+                        r.plan === "premium" ? true : tpl.plan === "basique" || tpl.plan === "standard";
                       return (
                         <button
                           key={tpl.id}

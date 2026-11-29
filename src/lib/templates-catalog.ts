@@ -7,6 +7,9 @@ import type { PlanKey } from "@/lib/plans";
  * lisent tous les deux cette liste : un template ajouté ou renommé ici apparaît partout.
  * Le rendu réel d'un template est dans components/public/render-template.tsx, et le
  * niveau de forfait requis est celui du champ `tier` (voir aussi templateTier dans plans.ts).
+ *
+ * Les 4 templates « pm-* » sont les Premium (motion design). Les 4 « prem-* » sont les
+ * anciens Premium, devenus Standard : on garde leurs identifiants pour ne casser aucun site existant.
  */
 
 export type TemplateEntry = {
@@ -27,10 +30,42 @@ const PREMIUM_PASTA_BG = "/premium-bgs/premium-pasta-bg.webp";
 
 export const TEMPLATE_CATALOG: TemplateEntry[] = [
   {
+    id: "pm-aurum",
+    name: "Aurum",
+    tagline: "Or & ébène, scroll cinématographique",
+    tier: "premium",
+    vibe: "radial-gradient(120% 120% at 30% 10%, #d4a64a 0%, #3a2a0c 45%, #0b0906 100%)",
+    features: ["Rideau d'entrée animé", "Menu défilant en horizontal", "Texte révélé au scroll", "Scroll fluide"],
+  },
+  {
+    id: "pm-braise",
+    name: "Braise",
+    tagline: "Feu, fumée et typographie XXL",
+    tier: "premium",
+    vibe: "radial-gradient(120% 120% at 80% 100%, #ff6a2b 0%, #5a1c08 45%, #120806 100%)",
+    features: ["Braises animées", "Image révélée au scroll", "Menu défilant en horizontal", "Scroll fluide"],
+  },
+  {
+    id: "pm-neon",
+    name: "Néon Lounge",
+    tagline: "Nuit, halo lumineux et cartes 3D",
+    tier: "premium",
+    vibe: "radial-gradient(120% 120% at 20% 0%, #a98bff 0%, #2a1a66 45%, #07060d 100%)",
+    features: ["Halo qui suit le curseur", "Cartes inclinées en 3D", "Titres en contour animés", "Scroll fluide"],
+  },
+  {
+    id: "pm-terroir",
+    name: "Terroir Solaire",
+    tagline: "Collage vivant, crème & terracotta",
+    tier: "premium",
+    vibe: "radial-gradient(120% 120% at 70% 0%, #e28a5f 0%, #c85a32 40%, #f5ecdb 100%)",
+    features: ["Collage en parallaxe", "Galerie en colonnes mobiles", "Menu défilant en horizontal", "Scroll fluide"],
+  },
+  {
     id: "prem-royal",
     name: "Palais Royal",
     tagline: "Atmosphère prestige, Or & Ébène",
-    tier: "premium",
+    tier: "standard",
     vibe: `url(${PREMIUM_ROYAL_BG}) center/cover`,
     features: ["Bannière prestige", "Réservation VIP", "Carte des vins", "QR Code intégré"],
   },
@@ -38,7 +73,7 @@ export const TEMPLATE_CATALOG: TemplateEntry[] = [
     id: "prem-nuit",
     name: "Aurum Nuit",
     tagline: "Fine dining sombre & luxueux",
-    tier: "premium",
+    tier: "standard",
     vibe: `url(${PREMIUM_PASTA_BG}) center/cover`,
     features: ["Carte curatée", "Avis clients", "Galerie HD", "Ambiance feutrée"],
   },
@@ -46,7 +81,7 @@ export const TEMPLATE_CATALOG: TemplateEntry[] = [
     id: "prem-feu",
     name: "Ignis Feu & Grillades",
     tagline: "Braises flamboyantes & Maquis",
-    tier: "premium",
+    tier: "standard",
     vibe: `url(${PREMIUM_FEU_BG}) center/cover`,
     features: ["Spécial Maquis & Grill", "Poulet Bicyclette", "Commande WhatsApp", "Effets braises"],
   },
@@ -54,7 +89,7 @@ export const TEMPLATE_CATALOG: TemplateEntry[] = [
     id: "prem-luxe",
     name: "Luxe Grill & Lounge",
     tagline: "Table d'honneur & événements",
-    tier: "premium",
+    tier: "standard",
     vibe: `url(${PREMIUM_GRILL_BG}) center/cover`,
     features: ["Espace VIP", "Commandes QR", "Traiteur & Fêtes", "Galerie immersive"],
   },

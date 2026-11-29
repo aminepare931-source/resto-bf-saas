@@ -205,8 +205,8 @@ export const FEATURE_REGISTRY: FeatureDef[] = [
   },
   {
     id: "template-standard",
-    name: "4 Templates Standard",
-    description: "Soleil, Savane, Vert, Épuré",
+    name: "8 Templates Standard",
+    description: "Soleil, Savane, Vert, Épuré, Palais Royal, Aurum Nuit, Ignis, Luxe Grill",
     category: "template",
     icon: "🎨",
     defaultPlans: ["standard", "premium"],
@@ -215,8 +215,8 @@ export const FEATURE_REGISTRY: FeatureDef[] = [
   },
   {
     id: "template-premium",
-    name: "4 Templates Premium",
-    description: "Templates avec animations",
+    name: "4 Templates Premium motion",
+    description: "Aurum, Braise, Néon Lounge, Terroir Solaire : scroll fluide et animations",
     category: "template",
     icon: "✨",
     defaultPlans: ["premium"],
@@ -231,7 +231,7 @@ export const FEATURE_REGISTRY: FeatureDef[] = [
     icon: "🎨",
     defaultPlans: ["standard", "premium"],
     status: "live",
-    note: "Appliqué sur les 4 templates Standard et les 4 templates Premium.",
+    note: "Appliqué sur les 8 templates Standard et les 4 templates Premium.",
   },
   {
     id: "personnalisation-police",
@@ -241,7 +241,7 @@ export const FEATURE_REGISTRY: FeatureDef[] = [
     icon: "✏️",
     defaultPlans: ["premium"],
     status: "live",
-    note: "Appliqué sur les 4 templates Standard et les 4 templates Premium.",
+    note: "Appliqué sur les 8 templates Standard et les 4 templates Premium.",
   },
   {
     id: "stats-essentielles",

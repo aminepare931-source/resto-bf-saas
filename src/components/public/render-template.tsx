@@ -5,8 +5,8 @@ import type { TemplateProps } from "./shared";
  * Dispatcher des templates publics.
  *
  * Chaque template est chargé à la demande (React.lazy) : un restaurant Basique ne
- * télécharge plus le code Premium, et inversement. Les 4 Premium partagent un même
- * fichier, donc un même chunk.
+ * télécharge plus le code Premium, et inversement. Les 4 Premium motion partagent un même
+ * moteur (premium-motion), donc un même chunk ; les anciens « prem-* » sont des Standard.
  */
 
 const Premium = {
@@ -16,6 +16,13 @@ const Premium = {
   nuit: React.lazy(() => import("./premium-templates").then((m) => ({ default: m.TplPremiumNuit }))),
   feu: React.lazy(() => import("./premium-templates").then((m) => ({ default: m.TplPremiumFeu }))),
   luxe: React.lazy(() => import("./premium-templates").then((m) => ({ default: m.TplPremiumLuxe }))),
+};
+
+const Motion = {
+  aurum: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionAurum }))),
+  braise: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionBraise }))),
+  neon: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionNeon }))),
+  terroir: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionTerroir }))),
 };
 
 const Soleil = React.lazy(() =>
@@ -44,7 +51,15 @@ function TemplateFallback() {
 }
 
 function pick(template: string | null): React.LazyExoticComponent<(p: TemplateProps) => React.ReactElement> {
-  switch (template || "prem-royal") {
+  switch (template || "pm-aurum") {
+    case "pm-aurum":
+      return Motion.aurum;
+    case "pm-braise":
+      return Motion.braise;
+    case "pm-neon":
+      return Motion.neon;
+    case "pm-terroir":
+      return Motion.terroir;
     case "prem-royal":
       return Premium.royal;
     case "prem-nuit":

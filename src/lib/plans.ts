@@ -36,7 +36,8 @@ export function templateTier(templateId?: string | null): PlanKey {
   if (known) return known.tier;
   // Anciens identifiants (avant le catalogue) : on se base sur le préfixe.
   const id = templateId ?? "";
-  if (id.startsWith("prem-") || id === "premium") return "premium";
+  if (id.startsWith("pm-") || id === "premium") return "premium";
+  if (id.startsWith("prem-")) return "standard";
   if (id.startsWith("std-") || ["soleil", "savane", "marche", "moderne", "nuit"].includes(id)) {
     return "standard";
   }
@@ -59,7 +60,7 @@ export function effectiveTemplateFor(
 ): string {
   const tiers = allowedTemplateTiers(has);
   if (template && tiers.includes(templateTier(template))) return template;
-  if (tiers.includes("premium")) return "prem-royal";
+  if (tiers.includes("premium")) return "pm-aurum";
   if (tiers.includes("standard")) return "std-soleil";
   return "gratuit-classique";
 }
