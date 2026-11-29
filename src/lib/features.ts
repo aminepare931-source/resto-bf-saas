@@ -195,8 +195,8 @@ export const FEATURE_REGISTRY: FeatureDef[] = [
   },
   {
     id: "template-basique",
-    name: "1 Template basique",
-    description: "Template Classique uniquement",
+    name: "5 Templates de base",
+    description: "Classique, Soleil, Savane, Vert, Épuré",
     category: "template",
     icon: "🎨",
     defaultPlans: ["basique", "standard", "premium"],
@@ -205,8 +205,8 @@ export const FEATURE_REGISTRY: FeatureDef[] = [
   },
   {
     id: "template-standard",
-    name: "8 Templates Standard",
-    description: "Soleil, Savane, Vert, Épuré, Palais Royal, Aurum Nuit, Ignis, Luxe Grill",
+    name: "4 Templates Standard",
+    description: "Palais Royal, Aurum Nuit, Ignis, Luxe Grill (en plus des 5 templates de base)",
     category: "template",
     icon: "🎨",
     defaultPlans: ["standard", "premium"],
@@ -231,7 +231,7 @@ export const FEATURE_REGISTRY: FeatureDef[] = [
     icon: "🎨",
     defaultPlans: ["standard", "premium"],
     status: "live",
-    note: "Appliqué sur les 8 templates Standard et les 4 templates Premium.",
+    note: "Appliqué sur tous les templates sauf le Classique.",
   },
   {
     id: "personnalisation-police",
@@ -241,7 +241,7 @@ export const FEATURE_REGISTRY: FeatureDef[] = [
     icon: "✏️",
     defaultPlans: ["premium"],
     status: "live",
-    note: "Appliqué sur les 8 templates Standard et les 4 templates Premium.",
+    note: "Appliqué sur tous les templates sauf le Classique.",
   },
   {
     id: "stats-essentielles",

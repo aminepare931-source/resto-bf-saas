@@ -8,8 +8,9 @@ import type { PlanKey } from "@/lib/plans";
  * Le rendu réel d'un template est dans components/public/render-template.tsx, et le
  * niveau de forfait requis est celui du champ `tier` (voir aussi templateTier dans plans.ts).
  *
- * Les 4 templates « pm-* » sont les Premium (motion design). Les 4 « prem-* » sont les
- * anciens Premium, devenus Standard : on garde leurs identifiants pour ne casser aucun site existant.
+ * Répartition : Basique = Classique + 4 templates simples (« std-* ») ; Standard = les 4 « prem-* »
+ * (anciens Premium) ; Premium = les 4 « pm-* » (motion design). Les identifiants historiques sont
+ * conservés pour ne casser aucun site existant : le niveau se lit dans `tier`, pas dans le préfixe.
  */
 
 export type TemplateEntry = {
@@ -97,7 +98,7 @@ export const TEMPLATE_CATALOG: TemplateEntry[] = [
     id: "std-soleil",
     name: "Soleil Chaleureux",
     tagline: "Éditorial doré & solaire",
-    tier: "standard",
+    tier: "basique",
     vibe: "linear-gradient(135deg, #fabc4d, #7e5700)",
     features: ["Couleurs solaires", "Menu structuré", "Module avis"],
   },
@@ -105,7 +106,7 @@ export const TEMPLATE_CATALOG: TemplateEntry[] = [
     id: "std-savane",
     name: "Savane & Ocre",
     tagline: "Rustique africain authentique",
-    tier: "standard",
+    tier: "basique",
     vibe: "linear-gradient(135deg, #e5a93c, #504535)",
     features: ["Teintes terre d'ocre", "Authentique", "Spécialités locales"],
   },
@@ -113,7 +114,7 @@ export const TEMPLATE_CATALOG: TemplateEntry[] = [
     id: "std-marche",
     name: "Vert Terroir",
     tagline: "Vert émeraude & produits frais",
-    tier: "standard",
+    tier: "basique",
     vibe: "linear-gradient(135deg, #49eb7b, #0d2818)",
     features: ["Vert émeraude", "Terroir & marché", "Affichage réactif"],
   },
@@ -121,7 +122,7 @@ export const TEMPLATE_CATALOG: TemplateEntry[] = [
     id: "std-moderne",
     name: "Épuré",
     tagline: "Minimalisme contemporain",
-    tier: "standard",
+    tier: "basique",
     vibe: "linear-gradient(135deg, #d4c4b0, #0b0f19)",
     features: ["Typographie nette", "Navigation fluide", "Adaptatif mobile"],
   },

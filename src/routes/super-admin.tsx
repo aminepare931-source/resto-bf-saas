@@ -747,10 +747,10 @@ function SuperAdminDashboard() {
                   <div className="flex flex-wrap gap-2">
                     {[
                       { id: "gratuit-classique", name: "Classique", plan: "basique" },
-                      { id: "std-soleil", name: "Soleil", plan: "standard" },
-                      { id: "std-savane", name: "Savane", plan: "standard" },
-                      { id: "std-marche", name: "Vert", plan: "standard" },
-                      { id: "std-moderne", name: "Épuré", plan: "standard" },
+                      { id: "std-soleil", name: "Soleil", plan: "basique" },
+                      { id: "std-savane", name: "Savane", plan: "basique" },
+                      { id: "std-marche", name: "Vert", plan: "basique" },
+                      { id: "std-moderne", name: "Épuré", plan: "basique" },
                       { id: "prem-royal", name: "Palais Royal", plan: "standard" },
                       { id: "prem-nuit", name: "Aurum Nuit", plan: "standard" },
                       { id: "prem-feu", name: "Ignis Feu", plan: "standard" },
@@ -761,7 +761,11 @@ function SuperAdminDashboard() {
                       { id: "pm-terroir", name: "Terroir Solaire", plan: "premium" },
                     ].map((tpl) => {
                       const canUse =
-                        r.plan === "premium" ? true : tpl.plan === "basique" || tpl.plan === "standard";
+                        r.plan === "premium"
+                          ? true
+                          : r.plan === "standard"
+                            ? tpl.plan !== "premium"
+                            : tpl.plan === "basique";
                       return (
                         <button
                           key={tpl.id}

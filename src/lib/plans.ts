@@ -39,7 +39,7 @@ export function templateTier(templateId?: string | null): PlanKey {
   if (id.startsWith("pm-") || id === "premium") return "premium";
   if (id.startsWith("prem-")) return "standard";
   if (id.startsWith("std-") || ["soleil", "savane", "marche", "moderne", "nuit"].includes(id)) {
-    return "standard";
+    return "basique";
   }
   return "basique";
 }
