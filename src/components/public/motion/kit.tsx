@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  animate,
   motion,
   useInView,
   useMotionValue,
@@ -528,4 +529,60 @@ export function IntroCurtain({
       </div>
     </motion.div>
   );
+}
+
+
+/* ---------- Compteur animé ---------- */
+
+export function CountUp({
+  to,
+  decimals = 0,
+  className,
+}: {
+  to: number;
+  decimals?: number;
+  className?: string;
+}) {
+  const reduced = useReducedMotion();
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const inView = useInView(ref, { once: true });
+  const [txt, setTxt] = useState(reduced ? to.toFixed(decimals) : (0).toFixed(decimals));
+  useEffect(() => {
+    if (reduced) {
+      setTxt(to.toFixed(decimals));
+      return;
+    }
+    if (!inView) return;
+    const c = animate(0, to, {
+      duration: 1.8,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (v) => setTxt(v.toFixed(decimals)),
+    });
+    return () => c.stop();
+  }, [inView, to, decimals, reduced]);
+  return (
+    <span ref={ref} className={className}>
+      {txt}
+    </span>
+  );
+}
+
+/* ---------- Profondeur : décalage selon la position du curseur ---------- */
+
+export function useMouseDepth(strength = 1) {
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const sx = useSpring(x, { stiffness: 60, damping: 20 });
+  const sy = useSpring(y, { stiffness: 60, damping: 20 });
+  useEffect(() => {
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const move = (e: PointerEvent) => {
+      x.set((e.clientX / window.innerWidth - 0.5) * 2 * strength);
+      y.set((e.clientY / window.innerHeight - 0.5) * 2 * strength);
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => window.removeEventListener("pointermove", move);
+  }, [x, y, strength]);
+  return { x: sx, y: sy };
 }

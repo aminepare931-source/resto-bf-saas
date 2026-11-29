@@ -17,6 +17,7 @@ import {
 import type { PublicGalleryImage, PublicMenuItem, TemplateProps, Theme } from "../shared";
 import {
   Appear,
+  CountUp,
   CursorSpotlight,
   IntroCurtain,
   Magnetic,
@@ -27,6 +28,7 @@ import {
   SmoothScroll,
   SplitReveal,
   TiltCard,
+  useMouseDepth,
   useReducedMotion,
   useSmoothScrollApi,
 } from "../motion/kit";
@@ -119,20 +121,14 @@ function Pic({
   }
   return (
     <div
-      className={className ?? "pm-img"}
+      className={`${className ?? "pm-img"} pm-fallback`}
       role="img"
       aria-label={alt}
       style={{
-        display: "grid",
-        placeItems: "center",
         background: `radial-gradient(120% 120% at 20% 10%, ${colors.accent2}, ${colors.surface} 70%)`,
-        color: colors.accent,
-        fontSize: "clamp(3rem, 12vw, 7rem)",
-        fontWeight: 700,
-        opacity: 0.95,
       }}
     >
-      {letter}
+      <span>{letter}</span>
     </div>
   );
 }
@@ -396,6 +392,78 @@ function Gallery({
   );
 }
 
+/* ---------- Décor du hero : photo, lumière, motif, particules ---------- */
+
+const ATMOSPHERE: Partial<Record<PmVariant["id"], string>> = {
+  braise: "/premium-bgs/premium-feu-bg.webp",
+};
+
+function Backdrop({
+  v,
+  photo,
+  reduced,
+}: {
+  v: PmVariant;
+  photo: string | null;
+  reduced: boolean;
+}) {
+  const depth = useMouseDepth(1);
+  const px = useTransform(depth.x, (n) => n * -14);
+  const py = useTransform(depth.y, (n) => n * -10);
+  const fx = useTransform(depth.x, (n) => n * 30);
+  const fy = useTransform(depth.y, (n) => n * 22);
+  const atmo = ATMOSPHERE[v.id];
+  const showPhoto = v.id !== "terroir" && (photo || atmo);
+
+  return (
+    <div className={`pm-bd pm-bd-${v.id}`} aria-hidden>
+      <div className="pm-bd-base" />
+      {showPhoto && (
+        <motion.div
+          className="pm-bd-photo"
+          style={{ x: px, y: py }}
+          initial={reduced ? false : { scale: 1.2, opacity: 0 }}
+          animate={reduced ? { opacity: 1 } : { scale: [1.08, 1.2], opacity: 1 }}
+          transition={{
+            opacity: { duration: 1.6, delay: 1.1 },
+            scale: { duration: 26, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" },
+          }}
+        >
+          {photo ? (
+            <StorageImage path={photo} alt="" className="pm-img" />
+          ) : (
+            <img src={atmo} alt="" className="pm-img" decoding="async" />
+          )}
+        </motion.div>
+      )}
+      <div className="pm-bd-light" />
+      <div className="pm-bd-shade" />
+      <div className="pm-bd-pattern" />
+      {!reduced && (
+        <motion.div className="pm-bd-motes" style={{ x: fx, y: fy }}>
+          {v.id === "braise" ? (
+            <Embers />
+          ) : (
+            Array.from({ length: 18 }).map((_, i) => (
+              <i
+                key={i}
+                style={{
+                  left: `${(i * 53 + 7) % 100}%`,
+                  top: `${(i * 37 + 11) % 100}%`,
+                  width: 2 + (i % 4),
+                  height: 2 + (i % 4),
+                  animationDuration: `${6 + (i % 6) * 1.7}s`,
+                  animationDelay: `${-(i % 9) * 0.9}s`,
+                }}
+              />
+            ))
+          )}
+        </motion.div>
+      )}
+    </div>
+  );
+}
+
 /* ---------- Hero (4 compositions) ---------- */
 
 function Hero({
@@ -407,6 +475,7 @@ function Hero({
   reduced,
   onReserve,
   onMenu,
+  onOpen,
   waHref,
 }: {
   v: PmVariant;
@@ -417,22 +486,26 @@ function Hero({
   reduced: boolean;
   onReserve: () => void;
   onMenu: () => void;
+  onOpen: (d: PublicMenuItem) => void;
   waHref: string | null;
 }) {
   const { restaurant, reviews, menu } = props;
   const ref = useRef<HTMLElement | null>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], ["0%", reduced ? "0%" : "18%"]);
-  const fade = useTransform(scrollYProgress, [0, 0.8], [1, reduced ? 1 : 0.15]);
+  const y = useTransform(scrollYProgress, [0, 1], ["0%", reduced ? "0%" : "7%"]);
+  const fade = useTransform(scrollYProgress, [0, 0.9], [1, reduced ? 1 : 0.2]);
   const rating = avgRating(reviews);
   const title = restaurant.hero_title?.trim() || restaurant.name;
   const sub = restaurant.hero_subtitle?.trim() || restaurant.description || v.tagline;
   const lead = hero[0];
+  const count = menu.filter((m) => m.available).length;
   const imgs: { path: string | null; alt: string; letter: string }[] = [
     ...hero.map((d) => ({ path: d.image_url, alt: d.name, letter: d.name.charAt(0) })),
     ...extras.map((g) => ({ path: g.image_url, alt: g.caption ?? restaurant.name, letter: restaurant.name.charAt(0) })),
   ];
   while (imgs.length < 3) imgs.push({ path: null, alt: restaurant.name, letter: restaurant.name.charAt(0) });
+  // Décor : une photo du restaurant en priorité (galerie, puis plat), sinon l'ambiance du thème.
+  const photo = extras[0]?.image_url || hero.find((d) => d.image_url)?.image_url || null;
 
   const actions = (
     <div className="pm-actions">
@@ -454,30 +527,58 @@ function Hero({
     </div>
   );
 
-  const stats = (
-    <ul className="pm-stats">
+  const glass = (
+    <ul className="pm-glass">
       <li>
-        <b>{menu.filter((m) => m.available).length}</b>
-        <span>plats à la carte</span>
+        <b>
+          <CountUp to={count} />
+        </b>
+        <span>plats signatures</span>
       </li>
-      {rating && (
+      {rating ? (
         <li>
           <b>
-            {rating.toFixed(1)} <Star size={14} fill="currentColor" />
+            <CountUp to={rating} decimals={1} /> <Star size={16} fill="currentColor" />
           </b>
-          <span>{reviews.length} avis</span>
+          <span>{reviews.length} avis clients</span>
+        </li>
+      ) : (
+        <li>
+          <b>{restaurant.cuisine ?? "Cuisine"}</b>
+          <span>notre signature</span>
         </li>
       )}
       <li>
         <b>{restaurant.city}</b>
-        <span>{restaurant.cuisine ?? "Restaurant"}</span>
+        <span>{restaurant.hours ? "ouvert sur réservation" : "à votre table"}</span>
       </li>
     </ul>
   );
 
+  const featured = lead && (
+    <button className="pm-feat" onClick={() => onOpen(lead)} aria-label={`Découvrir ${lead.name}`}>
+      <span className="pm-feat-pic">
+        <Pic path={lead.image_url} alt={lead.name} letter={lead.name.charAt(0)} colors={colors} />
+      </span>
+      <motion.svg
+        className="pm-feat-ring"
+        viewBox="0 0 200 200"
+        animate={reduced ? undefined : { rotate: 360 }}
+        transition={{ duration: 24, ease: "linear", repeat: Infinity }}
+      >
+        <defs>
+          <path id="pm-ring" d="M100,100 m-86,0 a86,86 0 1,1 172,0 a86,86 0 1,1 -172,0" />
+        </defs>
+        <text fontSize="13" letterSpacing="4" fill="currentColor">
+          <textPath href="#pm-ring">{`PLAT SIGNATURE · ${lead.name.toUpperCase()} · ${fmtPrice(lead.price)} · `}</textPath>
+        </text>
+      </motion.svg>
+    </button>
+  );
+
   return (
     <section id="accueil" ref={ref} className={`pm-hero pm-hero-${v.hero}`}>
-      {v.id === "braise" && <Embers />}
+      <Backdrop v={v} photo={photo} reduced={reduced} />
       <motion.div className="pm-hero-inner" style={{ y, opacity: fade }}>
         {v.hero === "centered" && (
           <>
@@ -489,16 +590,20 @@ function Hero({
               <p className="pm-lead">{sub}</p>
             </Appear>
             <Appear delay={1.9} y={20}>{actions}</Appear>
-            <motion.div
-              className="pm-arch"
-              initial={reduced ? false : { clipPath: "inset(40% 30% 0% 30% round 400px 400px 0 0)", opacity: 0 }}
-              animate={{ clipPath: "inset(0% 0% 0% 0% round 400px 400px 0 0)", opacity: 1 }}
-              transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1], delay: 1.5 }}
-            >
-              <Parallax speed={0.12} style={{ height: "100%" }} fill>
-                <Pic path={lead?.image_url ?? imgs[0].path} alt={imgs[0].alt} letter={imgs[0].letter} colors={colors} />
-              </Parallax>
-            </motion.div>
+            <div className="pm-arch-wrap">
+              <motion.div
+                className="pm-arch"
+                initial={reduced ? false : { clipPath: "inset(40% 30% 0% 30% round 400px 400px 0 0)", opacity: 0 }}
+                animate={{ clipPath: "inset(0% 0% 0% 0% round 400px 400px 0 0)", opacity: 1 }}
+                transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1], delay: 1.5 }}
+              >
+                <Parallax speed={0.12} style={{ height: "100%" }} fill>
+                  <Pic path={lead?.image_url ?? imgs[0].path} alt={imgs[0].alt} letter={imgs[0].letter} colors={colors} />
+                </Parallax>
+              </motion.div>
+              <Appear delay={2.2} y={30} className="pm-feat-slot">{featured}</Appear>
+            </div>
+            <Appear delay={2.3} y={30}>{glass}</Appear>
           </>
         )}
 
@@ -513,7 +618,7 @@ function Hero({
                 <p className="pm-lead">{sub}</p>
               </Appear>
               <Appear delay={1.8} y={20}>{actions}</Appear>
-              <Appear delay={2.0} y={20}>{stats}</Appear>
+              <Appear delay={2.0} y={20}>{glass}</Appear>
             </div>
             <motion.div
               className="pm-split-media"
@@ -562,6 +667,7 @@ function Hero({
                 </Appear>
               ))}
             </div>
+            <Appear delay={2.4} y={30}>{glass}</Appear>
           </div>
         )}
 
@@ -576,6 +682,7 @@ function Hero({
                 <p className="pm-lead">{sub}</p>
               </Appear>
               <Appear delay={1.9} y={20}>{actions}</Appear>
+              <Appear delay={2.1} y={20}>{glass}</Appear>
             </div>
             {[
               { cls: "a", speed: 0.25, i: 0 },
@@ -790,7 +897,7 @@ function MotionSiteInner({ variant: v, ...props }: TemplateProps & { variant: Pm
         )}
       </AnimatePresence>
 
-      <main>
+      <main className="pm-main">
         <Hero
           v={v}
           colors={colors}
@@ -800,6 +907,7 @@ function MotionSiteInner({ variant: v, ...props }: TemplateProps & { variant: Pm
           reduced={reduced}
           onReserve={() => go("#reservation")}
           onMenu={() => go("#carte")}
+          onOpen={setOpenDish}
           waHref={waHref}
         />
 
@@ -812,6 +920,8 @@ function MotionSiteInner({ variant: v, ...props }: TemplateProps & { variant: Pm
           </p>
           <ScrollWords text={manifesto} className="pm-manifesto-text" />
         </section>
+
+        <div className="pm-band" aria-hidden />
 
         {signatures.length > 0 && (
           <Signatures dishes={signatures} colors={colors} onOpen={setOpenDish} reduced={reduced} />
@@ -852,6 +962,8 @@ function MotionSiteInner({ variant: v, ...props }: TemplateProps & { variant: Pm
             </div>
           </Appear>
         </section>
+
+        <div className="pm-band" aria-hidden />
 
         {/* Réservation */}
         <section id="reservation" className="pm-section pm-reserve">
@@ -999,7 +1111,6 @@ const CSS = `
 
 /* Hero */
 .pm-hero { position: relative; min-height: 100svh; padding: 120px clamp(16px, 5vw, 64px) 70px; display: flex; align-items: center; overflow: hidden; }
-.pm-hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 0%, color-mix(in srgb, var(--pm-accent) 16%, transparent), transparent 70%); pointer-events: none; }
 .pm-hero-inner { width: 100%; max-width: 1280px; margin: 0 auto; position: relative; z-index: 2; }
 .pm-hero-centered .pm-hero-inner { text-align: center; display: flex; flex-direction: column; align-items: center; }
 .pm-hero-centered .pm-lead { margin-left: auto; margin-right: auto; }
@@ -1029,7 +1140,7 @@ const CSS = `
 @media (min-width: 900px) { .pm-split { grid-template-columns: 1.1fr .9fr; gap: 64px; } }
 .pm-scroll-cue { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: 8px; font-size: .68rem; letter-spacing: .3em; text-transform: uppercase; color: var(--pm-muted); z-index: 2; }
 .pm-scroll-cue i { width: 1px; height: 38px; background: var(--pm-accent); animation: pm-cue 2.2s ease-in-out infinite; }
-@media (min-width: 900px) and (min-height: 700px) { .pm-hero-centered .pm-scroll-cue, .pm-hero-stack .pm-scroll-cue { display: flex; } }
+@media (min-width: 900px) and (min-height: 700px) { .pm-scroll-cue { display: none; } }
 .pm-embers { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
 .pm-embers i { position: absolute; bottom: -10px; border-radius: 50%; background: var(--pm-accent); box-shadow: 0 0 12px 2px var(--pm-accent); animation: pm-rise linear infinite; will-change: transform, opacity; }
 
@@ -1132,6 +1243,76 @@ const CSS = `
 .pm-terroir .pm-marquee { background: var(--pm-accent); color: var(--pm-ink); border-color: transparent; }
 .pm-terroir .pm-marquee-dot { background: var(--pm-ink); }
 .pm-terroir .pm-footer-name { color: color-mix(in srgb, var(--pm-text) 7%, transparent); }
+
+/* ===== Matière et profondeur ===== */
+@keyframes pm-twinkle { 0%, 100% { opacity: 0; transform: translateY(0) scale(.6) } 50% { opacity: .85; transform: translateY(-26px) scale(1) } }
+@keyframes pm-aurora { 0% { background-position: 0% 0%, 100% 0%, 50% 100% } 100% { background-position: 30% 40%, 70% 30%, 50% 70% } }
+@keyframes pm-pulse { 0%, 100% { opacity: .55 } 50% { opacity: 1 } }
+.pm-hero::before { z-index: 0; }
+.pm-bd { position: absolute; inset: 0; overflow: hidden; z-index: 0; }
+.pm-bd-base, .pm-bd-photo, .pm-bd-light, .pm-bd-shade, .pm-bd-pattern, .pm-bd-motes { position: absolute; inset: 0; }
+.pm-bd-photo { inset: -5%; }
+.pm-bd-photo .pm-img { opacity: .5; filter: saturate(1.15) contrast(1.05); }
+.pm-bd-braise .pm-bd-photo .pm-img { opacity: .75; }
+.pm-bd-aurum .pm-bd-base { background: radial-gradient(60% 50% at 50% 0%, rgba(212,166,74,.3), transparent 70%), radial-gradient(40% 40% at 12% 85%, rgba(122,90,23,.4), transparent 70%), radial-gradient(35% 35% at 90% 70%, rgba(122,90,23,.3), transparent 70%), var(--pm-bg); }
+.pm-bd-braise .pm-bd-base { background: radial-gradient(80% 70% at 85% 100%, color-mix(in srgb, var(--pm-accent) 38%, transparent), transparent 70%), var(--pm-bg); }
+.pm-bd-neon .pm-bd-base { background: radial-gradient(50% 45% at 20% 20%, rgba(169,139,255,.42), transparent 70%), radial-gradient(40% 40% at 80% 30%, rgba(57,240,200,.2), transparent 70%), radial-gradient(55% 50% at 50% 100%, rgba(75,47,179,.55), transparent 70%), var(--pm-bg); background-size: 130% 130%, 130% 130%, 130% 130%; animation: pm-aurora 16s ease-in-out infinite alternate; }
+.pm-bd-terroir .pm-bd-base { background: radial-gradient(50% 60% at 88% 8%, color-mix(in srgb, var(--pm-accent) 32%, transparent), transparent 70%), radial-gradient(45% 55% at 4% 92%, rgba(31,122,77,.2), transparent 70%), var(--pm-bg); }
+.pm-bd-light { background: radial-gradient(40% 65% at 50% -5%, color-mix(in srgb, var(--pm-accent) 26%, transparent), transparent 75%); animation: pm-pulse 7s ease-in-out infinite; }
+.pm-bd-shade { background: linear-gradient(180deg, color-mix(in srgb, var(--pm-bg) 72%, transparent) 0%, color-mix(in srgb, var(--pm-bg) 40%, transparent) 38%, var(--pm-bg) 100%); }
+.pm-hero-split .pm-bd-shade { background: linear-gradient(90deg, var(--pm-bg) 8%, color-mix(in srgb, var(--pm-bg) 72%, transparent) 50%, transparent 100%), linear-gradient(180deg, transparent 65%, var(--pm-bg) 100%); }
+.pm-bd-terroir .pm-bd-shade { background: linear-gradient(180deg, transparent 70%, var(--pm-bg) 100%); }
+.pm-bd-pattern { background: var(--pm-accent); opacity: .04; -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><g fill='none' stroke='black' stroke-width='2'><path d='M0 12l6-6 6 6 6-6 6 6 6-6 6 6 6-6 6 6'/><path d='M0 36l6-6 6 6 6-6 6 6 6-6 6 6 6-6 6 6'/></g><g fill='black'><circle cx='12' cy='24' r='2'/><circle cx='36' cy='24' r='2'/></g><path d='M22 22l4 4m0-4l-4 4' stroke='black' stroke-width='2'/></svg>") repeat 0 0 / 48px 48px; mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><g fill='none' stroke='black' stroke-width='2'><path d='M0 12l6-6 6 6 6-6 6 6 6-6 6 6 6-6 6 6'/><path d='M0 36l6-6 6 6 6-6 6 6 6-6 6 6 6-6 6 6'/></g><g fill='black'><circle cx='12' cy='24' r='2'/><circle cx='36' cy='24' r='2'/></g><path d='M22 22l4 4m0-4l-4 4' stroke='black' stroke-width='2'/></svg>") repeat 0 0 / 48px 48px; }
+.pm-bd-terroir .pm-bd-pattern { opacity: .09; }
+.pm-bd-motes > i { position: absolute; border-radius: 50%; background: var(--pm-accent); box-shadow: 0 0 10px 1px var(--pm-accent); opacity: 0; animation: pm-twinkle ease-in-out infinite; }
+.pm-bd-motes .pm-embers { position: absolute; inset: 0; }
+.pm-hero-inner { z-index: 2; }
+.pm-hero-split .pm-title, .pm-hero-collage .pm-title { font-size: clamp(2.8rem, 7.4vw, 6.4rem); }
+
+/* Cartes vitrées */
+.pm-glass { list-style: none; padding: 0; margin: 46px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: min(720px, 100%); }
+.pm-hero-centered .pm-glass, .pm-hero-stack .pm-glass { margin-left: auto; margin-right: auto; }
+.pm-glass li { position: relative; text-align: center; padding: 18px 12px; background: color-mix(in srgb, var(--pm-text) 7%, transparent); border: 1px solid var(--pm-border); border-radius: var(--pm-radius); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.pm-glass li::before { content: ""; position: absolute; inset: 5px; border: 1px solid color-mix(in srgb, var(--pm-accent) 28%, transparent); border-radius: calc(var(--pm-radius) - 2px); pointer-events: none; }
+.pm-glass b { display: inline-flex; align-items: center; gap: 6px; font-family: var(--pm-display); font-size: clamp(1.15rem, 3.4vw, 1.7rem); color: var(--pm-accent); text-transform: var(--pm-case); line-height: 1.1; }
+.pm-glass li > span { display: block; margin-top: 4px; font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--pm-muted); }
+
+/* Plat vedette en cercle */
+.pm-arch-wrap { position: relative; width: min(420px, 78vw); margin-top: 56px; }
+.pm-arch-wrap .pm-arch { margin-top: 0; width: 100%; }
+.pm-feat-slot { position: absolute; right: -64px; bottom: -34px; z-index: 3; }
+.pm-feat { position: relative; display: block; width: 150px; height: 150px; border-radius: 50%; background: var(--pm-bg); box-shadow: 0 20px 50px -14px var(--pm-accent); transition: transform .4s cubic-bezier(.16,1,.3,1); }
+.pm-feat:hover { transform: scale(1.07) rotate(-3deg); }
+.pm-feat-pic { position: absolute; inset: 20px; border-radius: 50%; overflow: hidden; border: 2px solid var(--pm-accent); display: block; }
+.pm-feat-ring { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--pm-accent); }
+@media (max-width: 720px) { .pm-feat-slot { right: -14px; bottom: -22px; } .pm-feat { width: 116px; height: 116px; } .pm-feat-pic { inset: 16px; } }
+
+/* Titres de section numérotés */
+.pm-main { counter-reset: pmsec; }
+.pm-head { counter-increment: pmsec; position: relative; }
+.pm-head::before { content: counter(pmsec, decimal-leading-zero); position: absolute; right: 0; top: -.35em; font-family: var(--pm-display); font-size: clamp(5rem, 17vw, 12rem); line-height: 1; color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--pm-accent) 42%, transparent); opacity: .6; pointer-events: none; z-index: -1; }
+.pm-head-pin::before { right: clamp(16px, 5vw, 64px); }
+
+/* Bandeau motif */
+.pm-band { height: 24px; background: var(--pm-accent); opacity: .5; -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'><path d='M0 18l6-12 6 12 6-12 6 12 6-12 6 12 6-12 6 12' fill='none' stroke='black' stroke-width='2'/><circle cx='12' cy='22' r='1.6' fill='black'/><circle cx='36' cy='22' r='1.6' fill='black'/></svg>") repeat-x 0 50% / 48px 24px; mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'><path d='M0 18l6-12 6 12 6-12 6 12 6-12 6 12 6-12 6 12' fill='none' stroke='black' stroke-width='2'/><circle cx='12' cy='22' r='1.6' fill='black'/><circle cx='36' cy='22' r='1.6' fill='black'/></svg>") repeat-x 0 50% / 48px 24px; }
+
+/* Cartes signature : coins ornés, reflet, ombre colorée */
+.pm-sig { position: relative; transition: box-shadow .5s, transform .5s; }
+.pm-sig:hover { box-shadow: 0 30px 70px -30px var(--pm-accent); }
+.pm-sig::before, .pm-sig::after { content: ""; position: absolute; width: 28px; height: 28px; border: 2px solid var(--pm-accent); z-index: 3; pointer-events: none; transition: width .4s, height .4s; }
+.pm-sig::before { top: 10px; left: 10px; border-right: 0; border-bottom: 0; }
+.pm-sig::after { bottom: 10px; right: 10px; border-left: 0; border-top: 0; }
+.pm-sig:hover::before, .pm-sig:hover::after { width: 44px; height: 44px; }
+.pm-sig-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--pm-surface) 85%, transparent)); pointer-events: none; }
+
+/* Image absente : art typographique à motif */
+.pm .pm-fallback { position: relative; display: grid; place-items: center; overflow: hidden; }
+.pm-fallback::before { content: ""; position: absolute; inset: 0; background: var(--pm-accent); opacity: .14; -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><g fill='none' stroke='black' stroke-width='2'><path d='M0 12l6-6 6 6 6-6 6 6 6-6 6 6 6-6 6 6'/><path d='M0 36l6-6 6 6 6-6 6 6 6-6 6 6 6-6 6 6'/></g><g fill='black'><circle cx='12' cy='24' r='2'/><circle cx='36' cy='24' r='2'/></g><path d='M22 22l4 4m0-4l-4 4' stroke='black' stroke-width='2'/></svg>") repeat 0 0 / 40px 40px; mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><g fill='none' stroke='black' stroke-width='2'><path d='M0 12l6-6 6 6 6-6 6 6 6-6 6 6 6-6 6 6'/><path d='M0 36l6-6 6 6 6-6 6 6 6-6 6 6 6-6 6 6'/></g><g fill='black'><circle cx='12' cy='24' r='2'/><circle cx='36' cy='24' r='2'/></g><path d='M22 22l4 4m0-4l-4 4' stroke='black' stroke-width='2'/></svg>") repeat 0 0 / 40px 40px; }
+.pm-fallback span { position: relative; font-family: var(--pm-display); font-size: clamp(3rem, 10vw, 6rem); font-weight: 700; color: var(--pm-accent); }
+
+/* Halo doux derrière les sections */
+.pm-section::before { content: ""; position: absolute; width: 60vw; height: 60vw; max-width: 760px; max-height: 760px; left: -20vw; top: 10%; background: radial-gradient(circle, color-mix(in srgb, var(--pm-accent) 10%, transparent), transparent 65%); pointer-events: none; z-index: -1; }
+.pm-section:nth-of-type(even)::before { left: auto; right: -20vw; }
 
 @media (prefers-reduced-motion: reduce) { .pm *, .pm *::before, .pm *::after { animation: none !important; transition-duration: .01ms !important; } }
 `;
