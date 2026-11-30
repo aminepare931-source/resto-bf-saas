@@ -1316,6 +1316,7 @@ function StoryPage({
       </section>
       <TrayBuilder reduced={reduced} onMenu={onMenu} />
       <section className="ff-band">
+        <AmbianceVideo className="ff-band-v" />
         <h2 className="ff-h2">
           <Line>Prêt à craquer ?</Line>
         </h2>
@@ -2178,6 +2179,61 @@ function CartPill({
   );
 }
 
+/* ---------- Showreel : vidéo verticale plein de gourmandise ---------- */
+
+function AmbianceVideo({ className }: { className?: string }) {
+  const reduced = useReducedMotion();
+  if (reduced) return <img className={className} src={`${IMG}/ambiance.webp`} alt="" />;
+  return (
+    <video className={className} src={`${IMG}/ambiance.mp4`} poster={`${IMG}/ambiance.webp`} autoPlay muted loop playsInline preload="metadata" aria-hidden />
+  );
+}
+
+function Showreel({ restaurant }: { restaurant: TemplateProps["restaurant"] }) {
+  return (
+    <section className="ff-reel">
+      <div className="ff-reel-bg" aria-hidden>
+        <AmbianceVideo className="ff-reel-bgv" />
+      </div>
+      <div className="ff-reel-in">
+        <div className="ff-reel-copy">
+          <Tag icon={<Play size={14} />}>En images</Tag>
+          <h2 className="ff-h2">
+            <Line>Ça se prépare,&nbsp;</Line>
+            <span className="ff-hl">
+              <Line delay={0.12}>
+                <em className="ff-yellow">ça se savoure</em>
+              </Line>
+              <Swoosh color="var(--ff-red)" delay={0.6} />
+            </span>
+          </h2>
+          <Appear delay={0.15} y={20}>
+            <p className="ff-p">
+              Des produits généreux, une cuisine faite à la commande et ce petit supplément de gourmandise qui fait la
+              différence chez {restaurant.name}.
+            </p>
+          </Appear>
+          <Appear delay={0.3} y={20}>
+            <a className="ff-btn ff-btn-red" href={viewHref("menu")}>
+              Voir la carte <ArrowRight size={16} />
+            </a>
+          </Appear>
+        </div>
+        <motion.div
+          className="ff-reel-phone"
+          initial={{ opacity: 0, y: 70, rotate: 6 }}
+          whileInView={{ opacity: 1, y: 0, rotate: -3 }}
+          whileHover={{ rotate: 0, scale: 1.02 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <AmbianceVideo className="ff-reel-v" />
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
 /* ---------- Template ---------- */
 
 type Palette = Record<string, string>;
@@ -2700,6 +2756,8 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view, table
 
         {/* ===== Burger au scroll ===== */}
         <TrayBuilder reduced={reduced} onMenu={() => visit("menu")} />
+
+        <Showreel restaurant={restaurant} />
 
         {/* ===== Carte ===== */}
         <MenuSection
@@ -3393,4 +3451,19 @@ html:has(.ff), body:has(.ff) { overflow-x: clip !important; }
 .ff-pill-cart { position: fixed; z-index: 70; left: 20px; bottom: 20px; display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 999px; background: var(--ff-red); color: var(--ff-red-ink); font-weight: 700; font-size: .92rem; box-shadow: 0 16px 40px -10px var(--ff-red), 0 0 0 1px rgba(255,255,255,.12) inset; }
 .ff-pill-n { display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px; background: var(--ff-yellow); color: #1a1100; font-size: .78rem; padding: 0 6px; }
 @media (max-width: 640px) { .ff-pill-cart { left: 12px; right: 12px; justify-content: center; bottom: 14px; } .ff-pill-cart ~ * {} }
+
+/* ===== Showreel / vidéo d'ambiance ===== */
+.ff-reel { position: relative; overflow: hidden; background: var(--ff-bg2); }
+.ff-reel-bg { position: absolute; inset: 0; opacity: .5; }
+.ff-reel-bgv { width: 100%; height: 100%; object-fit: cover; filter: blur(34px) saturate(1.4); transform: scale(1.3); }
+.ff-reel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, var(--ff-bg) 0%, rgba(var(--ff-shade), .55) 30%, rgba(var(--ff-shade), .55) 70%, var(--ff-bg) 100%); pointer-events: none; }
+.ff-reel-in { position: relative; z-index: 2; max-width: 1320px; margin: 0 auto; padding: clamp(64px, 10vw, 120px) clamp(16px, 5vw, 64px); display: grid; gap: 48px; align-items: center; justify-items: center; }
+@media (min-width: 900px) { .ff-reel-in { grid-template-columns: 1.1fr 1fr; justify-items: stretch; } .ff-reel-phone { justify-self: center; } }
+.ff-reel-copy { display: grid; gap: 4px; justify-items: start; }
+.ff-reel-copy .ff-p { max-width: 46ch; margin-bottom: 24px; }
+.ff-reel-phone { width: min(300px, 74vw); aspect-ratio: 9 / 16; border-radius: 34px; overflow: hidden; border: 6px solid #0b0b0b; box-shadow: 0 0 0 2px var(--ff-border), 16px 16px 0 -2px var(--ff-red), 0 50px 90px -30px rgba(0,0,0,.75); background: #000; }
+.ff-reel-v { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ff-band { position: relative; overflow: hidden; }
+.ff-band > *:not(.ff-band-v) { position: relative; z-index: 2; }
+.ff-band-v { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .22; mix-blend-mode: luminosity; z-index: 1; }
 `;
