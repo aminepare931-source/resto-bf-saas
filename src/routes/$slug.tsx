@@ -123,6 +123,20 @@ function PublicRestaurantPage() {
         return;
       }
 
+      // Site coupé vu par la vue publique : si l'utilisateur est le propriétaire (ou super admin),
+      // la lecture directe de la table (RLS) réussit et il peut quand même voir son site.
+      if (fromPublicView && isSiteOffline(rRaw.subscription_status ?? null)) {
+        try {
+          const own = await supabase.from("restaurants").select(cols).eq("slug", slug).maybeSingle();
+          if (own.data) {
+            rRaw = own.data;
+            fromPublicView = false;
+          }
+        } catch {
+          /* visiteur anonyme : le site reste coupé */
+        }
+      }
+
       const status: string | null = rRaw.subscription_status ?? null;
       if (isSiteOffline(status)) {
         setOfflineStatus(status);
