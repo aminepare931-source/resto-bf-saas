@@ -314,6 +314,7 @@ function PublicRestaurantPage() {
             "std-savane",
             "std-marche",
             "std-moderne",
+            "pm-fastfood",
           ].includes(t);
           return (
             <>

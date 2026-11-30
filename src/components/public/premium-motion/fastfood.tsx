@@ -15,6 +15,11 @@ import {
   ChefHat,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Phone,
+  ShoppingBag,
+  Tag as TagIcon,
+  Truck,
   Facebook,
   Heart,
   Instagram,
@@ -36,7 +41,6 @@ import { StorageImage } from "@/components/StorageImage";
 import { StorageVideo } from "@/components/StorageVideo";
 import {
   AdvancedReservationForm,
-  DishModal,
   FloatingWhatsApp,
   ReviewForm,
   ReviewList,
@@ -70,8 +74,6 @@ const IMG = "/premium-motion/fastfood";
 const FONTS =
   "https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700;1,800;1,900&family=Kaushan+Script&display=swap";
 
-const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
-const FONT_RE = /^[A-Za-z0-9 ]{1,40}$/;
 const lum = (hex: string) => {
   let h = hex.replace("#", "");
   if (h.length === 3) h = h.split("").map((c) => c + c).join("");
@@ -166,16 +168,24 @@ function FoodPic({ path, alt, fallback }: { path: string | null | undefined; alt
   );
 }
 
-/* ---------- Burger qui se compose au scroll ---------- */
+/* ---------- Le plateau complet qui se compose au scroll ---------- */
 
 const LAYERS = [
-  { key: "pain", label: "Pain doré", from: 0.02, to: 0.2 },
-  { key: "sauce", label: "Sauce", from: 0.16, to: 0.32 },
-  { key: "viande", label: "Viande grillée", from: 0.28, to: 0.44 },
-  { key: "fromage", label: "Fromage fondu", from: 0.4, to: 0.56 },
-  { key: "tomate", label: "Tomate", from: 0.52, to: 0.68 },
-  { key: "salade", label: "Salade", from: 0.64, to: 0.8 },
-  { key: "dessus", label: "Pain sésame", from: 0.76, to: 0.94 },
+  { key: "pain", from: 0.07, to: 0.17 },
+  { key: "sauce", from: 0.13, to: 0.23 },
+  { key: "viande", from: 0.19, to: 0.29 },
+  { key: "fromage", from: 0.25, to: 0.35 },
+  { key: "tomate", from: 0.31, to: 0.41 },
+  { key: "salade", from: 0.37, to: 0.45 },
+  { key: "dessus", from: 0.41, to: 0.5 },
+] as const;
+
+const STEPS = [
+  { label: "Le burger, fait minute", from: 0.06, to: 0.5 },
+  { label: "Les frites dorées", from: 0.5, to: 0.64 },
+  { label: "Le soda bien frais", from: 0.64, to: 0.78 },
+  { label: "La sauce maison", from: 0.78, to: 0.88 },
+  { label: "Votre plateau est prêt", from: 0.88, to: 0.98 },
 ] as const;
 
 function BurgerLayer({
@@ -189,8 +199,8 @@ function BurgerLayer({
   to: number;
   children: ReactNode;
 }) {
-  const y = useTransform(progress, [from, to], [-420, 0]);
-  const opacity = useTransform(progress, [from, from + 0.03], [0, 1]);
+  const y = useTransform(progress, [from, to], [-460, 0]);
+  const opacity = useTransform(progress, [from, from + 0.025], [0, 1]);
   const rotate = useTransform(progress, [from, to], [-7, 0]);
   return (
     <motion.g style={{ y, opacity, rotate, transformOrigin: "210px 200px" }}>{children}</motion.g>
@@ -224,37 +234,72 @@ function BurgerLabel({
   );
 }
 
-function BurgerBuilder({ reduced }: { reduced: boolean }) {
+/** Une frite qui jaillit du carton. */
+function Fry({ progress, k, x, h, r }: { progress: MotionValue<number>; k: number; x: number; h: number; r: number }) {
+  const from = 0.54 + k * 0.006;
+  const sy = useTransform(progress, [from, from + 0.07], [0, 1]);
+  return (
+    <motion.g style={{ scaleY: sy, transformOrigin: `${x + 3.5}px 246px`, rotate: r }}>
+      <rect x={x} y={246 - h} width="7.5" height={h} rx="3" fill="#ffc21a" />
+      <rect x={x + 4.5} y={246 - h + 2} width="2" height={h - 4} rx="1" fill="#e89b0c" opacity=".7" />
+    </motion.g>
+  );
+}
+
+function TrayBuilder({ reduced, onMenu }: { reduced: boolean; onMenu: () => void }) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end end"] });
   const still = useMotionValue(1);
   const progress = reduced ? still : scrollYProgress;
-  const lift = useTransform(progress, [0.9, 0.96, 1], [1, 1.05, 1]);
-  const shadow = useTransform(progress, [0, 0.9], [0.2, 1]);
+
   const L = (k: string) => LAYERS.find((l) => l.key === k)!;
+  const trayY = useTransform(progress, [0, 0.07], [120, 0]);
+  const trayO = useTransform(progress, [0, 0.05], [0, 1]);
+  const shadow = useTransform(progress, [0.05, 0.5], [0, 0.35]);
+  const lift = useTransform(progress, [0.92, 0.97, 1], [1, 1.04, 1]);
+
+  const friesY = useTransform(progress, [0.5, 0.6], [200, 0]);
+  const friesO = useTransform(progress, [0.5, 0.53], [0, 1]);
+  const cupY = useTransform(progress, [0.64, 0.74, 0.78], [-330, 10, 0]);
+  const cupO = useTransform(progress, [0.64, 0.67], [0, 1]);
+  const cupR = useTransform(progress, [0.64, 0.76], [-14, 0]);
+  const sauceS = useTransform(progress, [0.78, 0.85, 0.88], [0, 1.18, 1]);
+  const stampS = useTransform(progress, [0.9, 0.95, 0.98], [0, 1.25, 1]);
+  const stampR = useTransform(progress, [0.9, 0.98], [-50, -12]);
+  const steamO = useTransform(progress, [0.9, 1], [0, 1]);
+
+  const fries = Array.from({ length: 9 }).map((_, k) => ({
+    k,
+    x: 272 + k * 8.4,
+    h: 46 + ((k * 7) % 5) * 7,
+    r: ((k % 5) - 2) * 5,
+  }));
 
   return (
     <section
-      id="burger"
+      id="plateau"
       ref={sectionRef}
       className={reduced ? "ff-burger ff-burger-static" : "ff-burger"}
-      aria-label="Le burger se compose couche par couche"
+      aria-label="Le plateau complet se compose sous vos yeux"
     >
       <div className="ff-burger-pin">
         <div className="ff-burger-copy">
           <p className="ff-eyebrow">Fait minute</p>
           <h2 className="ff-h2">
-            Couche par couche, <em>sans rien oublier</em>
+            Le plateau complet, <em>composé sous vos yeux</em>
             <span className="ff-red">.</span>
           </h2>
           <ul className="ff-bl">
-            {LAYERS.map((l, i) => (
-              <BurgerLabel key={l.key} progress={progress} from={l.from} to={l.to} label={l.label} index={i} />
+            {STEPS.map((l, i) => (
+              <BurgerLabel key={l.label} progress={progress} from={l.from} to={l.to} label={l.label} index={i} />
             ))}
           </ul>
+          <button className="ff-btn ff-btn-red ff-tray-cta" onClick={onMenu}>
+            Choisir mon plateau <ArrowRight size={16} />
+          </button>
         </div>
         <motion.div className="ff-burger-art" style={{ scale: lift }}>
-          <svg viewBox="0 0 420 380" role="img" aria-label="Un burger qui se compose">
+          <svg viewBox="0 0 560 420" role="img" aria-label="Un plateau fast-food : burger, frites, soda et sauce">
             <defs>
               <linearGradient id="ffBun" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stopColor="#f3b04a" />
@@ -268,67 +313,502 @@ function BurgerBuilder({ reduced }: { reduced: boolean }) {
                 <stop offset="0" stopColor="#6b3a1d" />
                 <stop offset="1" stopColor="#3a1d0c" />
               </linearGradient>
+            <linearGradient id="ffTray" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#e11d2a" />
+                <stop offset="1" stopColor="#8f0e17" />
+              </linearGradient>
+              <linearGradient id="ffCola" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#5a2a14" />
+                <stop offset="1" stopColor="#25100a" />
+              </linearGradient>
             </defs>
-            <motion.ellipse cx="210" cy="345" rx="150" ry="14" fill="#000" style={{ opacity: shadow }} />
-            <BurgerLayer progress={progress} from={L("pain").from} to={L("pain").to}>
-              <path
-                d="M70 298 H350 a10 10 0 0 1 10 10 v6 a28 28 0 0 1 -28 28 H88 a28 28 0 0 1 -28 -28 v-6 a10 10 0 0 1 10 -10z"
-                fill="url(#ffBun2)"
-              />
-            </BurgerLayer>
-            <BurgerLayer progress={progress} from={L("sauce").from} to={L("sauce").to}>
-              <path
-                d="M62 290 q16 -15 32 0 t32 0 t32 0 t32 0 t32 0 t32 0 t32 0 t32 0 t32 0 v14 H62z"
-                fill="#e11d2a"
-              />
-            </BurgerLayer>
-            <BurgerLayer progress={progress} from={L("viande").from} to={L("viande").to}>
-              <rect x="58" y="254" width="304" height="42" rx="21" fill="url(#ffPatty)" />
-              <path
-                d="M104 262 v26 M150 260 v30 M196 260 v30 M242 260 v30 M288 260 v30 M330 262 v26"
-                stroke="#1d0d05"
-                strokeWidth="4"
-                strokeLinecap="round"
-                opacity=".45"
-              />
-            </BurgerLayer>
-            <BurgerLayer progress={progress} from={L("fromage").from} to={L("fromage").to}>
-              <path d="M60 246 H360 v10 l-34 0 l-10 26 l-16 -26 H112 l-14 20 l-14 -20 H60z" fill="#ffc21a" />
-            </BurgerLayer>
-            <BurgerLayer progress={progress} from={L("tomate").from} to={L("tomate").to}>
-              {[100, 155, 210, 265, 320].map((cx) => (
-                <g key={cx}>
-                  <ellipse cx={cx} cy="236" rx="31" ry="13" fill="#d9232d" />
-                  <ellipse cx={cx} cy="234" rx="20" ry="6" fill="#ef5a5f" opacity=".7" />
-                </g>
+            {/* plateau */}
+            <motion.g style={{ y: trayY, opacity: trayO }}>
+              <path d="M18 298 H542 L516 374 a14 14 0 0 1 -13 9 H57 a14 14 0 0 1 -13 -9 Z" fill="url(#ffTray)" />
+              <path d="M18 296 H542 a9 9 0 0 1 0 12 H18 a9 9 0 0 1 0 -12 Z" fill="#ff3b47" />
+              <rect x="50" y="290" width="460" height="9" rx="4.5" fill="#fff1c9" />
+              <path d="M64 336 H496" stroke="#ffc21a" strokeWidth="5" strokeLinecap="round" strokeDasharray="2 15" opacity=".85" />
+            </motion.g>
+            <motion.ellipse cx="124" cy="300" rx="112" ry="7" fill="#000" style={{ opacity: shadow }} />
+
+            {/* burger */}
+            <g transform="translate(-14 70) scale(.66)">
+              <BurgerLayer progress={progress} from={L("pain").from} to={L("pain").to}>
+                <path
+                  d="M70 298 H350 a10 10 0 0 1 10 10 v6 a28 28 0 0 1 -28 28 H88 a28 28 0 0 1 -28 -28 v-6 a10 10 0 0 1 10 -10z"
+                  fill="url(#ffBun2)"
+                />
+              </BurgerLayer>
+              <BurgerLayer progress={progress} from={L("sauce").from} to={L("sauce").to}>
+                <path
+                  d="M62 290 q16 -15 32 0 t32 0 t32 0 t32 0 t32 0 t32 0 t32 0 t32 0 t32 0 v14 H62z"
+                  fill="#e11d2a"
+                />
+              </BurgerLayer>
+              <BurgerLayer progress={progress} from={L("viande").from} to={L("viande").to}>
+                <rect x="58" y="254" width="304" height="42" rx="21" fill="url(#ffPatty)" />
+                <path
+                  d="M104 262 v26 M150 260 v30 M196 260 v30 M242 260 v30 M288 260 v30 M330 262 v26"
+                  stroke="#1d0d05"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  opacity=".45"
+                />
+              </BurgerLayer>
+              <BurgerLayer progress={progress} from={L("fromage").from} to={L("fromage").to}>
+                <path d="M60 246 H360 v10 l-34 0 l-10 26 l-16 -26 H112 l-14 20 l-14 -20 H60z" fill="#ffc21a" />
+              </BurgerLayer>
+              <BurgerLayer progress={progress} from={L("tomate").from} to={L("tomate").to}>
+                {[100, 155, 210, 265, 320].map((cx) => (
+                  <g key={cx}>
+                    <ellipse cx={cx} cy="236" rx="31" ry="13" fill="#d9232d" />
+                    <ellipse cx={cx} cy="234" rx="20" ry="6" fill="#ef5a5f" opacity=".7" />
+                  </g>
+                ))}
+              </BurgerLayer>
+              <BurgerLayer progress={progress} from={L("salade").from} to={L("salade").to}>
+                <path
+                  d="M52 228 q14 -20 28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 v14 H52z"
+                  fill="#3fae3a"
+                />
+                <path d="M70 230 q10 -10 20 0 t20 0 t20 0 t20 0 t20 0" stroke="#7bd96b" strokeWidth="3" fill="none" opacity=".8" />
+              </BurgerLayer>
+              <BurgerLayer progress={progress} from={L("dessus").from} to={L("dessus").to}>
+                <path d="M60 218 C60 128 128 82 210 82 S360 128 360 218 Z" fill="url(#ffBun)" />
+                <path d="M96 150 C120 112 160 98 200 96" stroke="#fff" strokeWidth="6" strokeLinecap="round" opacity=".22" fill="none" />
+                {[
+                  [150, 132, -20],
+                  [210, 118, 10],
+                  [262, 136, 25],
+                  [182, 164, 5],
+                  [240, 170, -15],
+                  [124, 176, 30],
+                  [296, 176, -25],
+                ].map(([x, y, r], i) => (
+                  <ellipse key={i} cx={x} cy={y} rx="9" ry="4.5" fill="#fff1c8" transform={`rotate(${r} ${x} ${y})`} />
+                ))}
+              </BurgerLayer>
+            </g>
+
+            {/* frites */}
+            <motion.g style={{ y: friesY, opacity: friesO }}>
+              {fries.map((f) => (
+                <Fry key={f.k} progress={progress} {...f} />
               ))}
-            </BurgerLayer>
-            <BurgerLayer progress={progress} from={L("salade").from} to={L("salade").to}>
-              <path
-                d="M52 228 q14 -20 28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 v14 H52z"
-                fill="#3fae3a"
-              />
-              <path d="M70 230 q10 -10 20 0 t20 0 t20 0 t20 0 t20 0" stroke="#7bd96b" strokeWidth="3" fill="none" opacity=".8" />
-            </BurgerLayer>
-            <BurgerLayer progress={progress} from={L("dessus").from} to={L("dessus").to}>
-              <path d="M60 218 C60 128 128 82 210 82 S360 128 360 218 Z" fill="url(#ffBun)" />
-              <path d="M96 150 C120 112 160 98 200 96" stroke="#fff" strokeWidth="6" strokeLinecap="round" opacity=".22" fill="none" />
-              {[
-                [150, 132, -20],
-                [210, 118, 10],
-                [262, 136, 25],
-                [182, 164, 5],
-                [240, 170, -15],
-                [124, 176, 30],
-                [296, 176, -25],
-              ].map(([x, y, r], i) => (
-                <ellipse key={i} cx={x} cy={y} rx="9" ry="4.5" fill="#fff1c8" transform={`rotate(${r} ${x} ${y})`} />
+              <path d="M262 240 H352 L343 299 H271 Z" fill="#e11d2a" />
+              <path d="M262 240 H352 L350 252 H264 Z" fill="#ff3b47" />
+              <path d="M286 262 q9 -9 18 0 t18 0 v10 H286 Z" fill="#ffc21a" />
+            </motion.g>
+
+            {/* soda */}
+            <motion.g style={{ y: cupY, opacity: cupO, rotate: cupR, transformOrigin: "416px 298px" }}>
+              <path d="M419 150 L446 92" stroke="#fff" strokeWidth="7" strokeLinecap="round" />
+              <path d="M419 150 L446 92" stroke="#e11d2a" strokeWidth="7" strokeLinecap="round" strokeDasharray="7 7" />
+              <path d="M378 168 H454 L445 298 H387 Z" fill="#ffffff" fillOpacity=".16" stroke="#fff" strokeOpacity=".55" strokeWidth="2" />
+              <path d="M381 196 H451 L445 298 H387 Z" fill="url(#ffCola)" />
+              <path d="M383 226 H449 L447 248 H385 Z" fill="#e11d2a" />
+              {[[398, 204, 12], [424, 210, -10], [410, 222, 20]].map(([x, y, r], i) => (
+                <rect key={i} x={x} y={y} width="16" height="16" rx="3" fill="#fff" opacity=".3" transform={`rotate(${r} ${x + 8} ${y + 8})`} />
               ))}
-            </BurgerLayer>
+              <rect x="372" y="160" width="88" height="11" rx="5.5" fill="#e11d2a" />
+              <path d="M380 160 C380 138 452 138 452 160 Z" fill="#fff" fillOpacity=".3" />
+            </motion.g>
+
+            {/* sauce */}
+            <motion.g style={{ scale: sauceS, transformOrigin: "503px 292px" }}>
+              <path d="M470 278 H536 C536 302 470 302 470 278 Z" fill="#1a1a1a" />
+              <ellipse cx="503" cy="278" rx="33" ry="7" fill="#e11d2a" />
+              <ellipse cx="495" cy="276" rx="10" ry="2.4" fill="#ff6a73" opacity=".8" />
+            </motion.g>
+
+            {/* vapeur */}
+            <motion.g style={{ opacity: steamO }} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="4" strokeLinecap="round">
+              {[70, 118, 166].map((x, i) => (
+                <motion.path
+                  key={x}
+                  d={`M${x} 92 q10 -14 0 -28 q-10 -14 0 -28`}
+                  animate={reduced ? undefined : { y: [0, -16, 0], opacity: [0.2, 0.8, 0.2] }}
+                  transition={{ duration: 2.6, repeat: Infinity, delay: i * 0.4, ease: "easeInOut" }}
+                />
+              ))}
+            </motion.g>
+
+            {/* tampon */}
+            <motion.g style={{ scale: stampS, rotate: stampR, transformOrigin: "492px 64px" }}>
+              <circle cx="492" cy="64" r="46" fill="#ffc21a" />
+              <circle cx="492" cy="64" r="39" fill="none" stroke="#141414" strokeWidth="2" strokeDasharray="4 5" />
+              <text x="492" y="72" textAnchor="middle" fontWeight="800" fontSize="22" fill="#141414" fontFamily="Poppins, sans-serif">
+                PRÊT !
+              </text>
+            </motion.g>
           </svg>
         </motion.div>
       </div>
     </section>
+  );
+}
+
+/* ---------- Hero : diaporama de photos ---------- */
+
+type Pt = { x: number; y: number };
+type WallPhoto = { src?: string | null; fallback?: string; alt: string };
+
+const HERO_SLIDES = [
+  { src: `${IMG}/hero.webp`, pos: "62% 40%" },
+  { src: `${IMG}/gros-plan.webp`, pos: "50% 42%" },
+  { src: `${IMG}/table.webp`, pos: "66% 30%" },
+] as const;
+const SLIDE_MS = 6000;
+
+function useHeroSlides(reduced: boolean) {
+  const [i, setI] = useState(0);
+  const [prev, setPrev] = useState<number | null>(null);
+  const cur = useRef(0);
+  const go = (n: number) => {
+    if (n === cur.current) return;
+    setPrev(cur.current);
+    cur.current = n;
+    setI(n);
+  };
+  useEffect(() => {
+    HERO_SLIDES.forEach((s) => {
+      const im = new Image();
+      im.src = s.src;
+    });
+  }, []);
+  useEffect(() => {
+    if (reduced) return;
+    const t = setTimeout(() => go((cur.current + 1) % HERO_SLIDES.length), SLIDE_MS);
+    return () => clearTimeout(t);
+  }, [i, reduced]);
+  return { i, prev, go };
+}
+
+function HeroSlides({ i, prev }: { i: number; prev: number | null }) {
+  const cur = HERO_SLIDES[i];
+  return (
+    <div className="ff-slides">
+      {prev !== null && (
+        <img
+          key={`p${prev}`}
+          className="ff-slide"
+          src={HERO_SLIDES[prev].src}
+          style={{ objectPosition: HERO_SLIDES[prev].pos, transform: "scale(1.07)" }}
+          alt=""
+        />
+      )}
+      <motion.img
+        key={`c${i}`}
+        className="ff-slide"
+        src={cur.src}
+        alt=""
+        decoding="async"
+        style={{ objectPosition: cur.pos }}
+        initial={prev === null ? { clipPath: "inset(0 0 0 0%)", scale: 1 } : { clipPath: "inset(0 0 0 100%)", scale: 1 }}
+        animate={{ clipPath: "inset(0 0 0 0%)", scale: 1.07 }}
+        transition={{
+          clipPath: { duration: 1.1, ease: [0.76, 0, 0.24, 1] },
+          scale: { duration: SLIDE_MS / 1000 + 1.1, ease: "linear" },
+        }}
+      />
+    </div>
+  );
+}
+
+/* ---------- Galerie : mur de photos en parallaxe ---------- */
+
+function PhotoWall({
+  photos,
+  videos,
+  reduced,
+}: {
+  photos: WallPhoto[];
+  videos: { id: string; image_url: string }[];
+  reduced: boolean;
+}) {
+  const ref = useRef<HTMLElement | null>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const k = reduced ? 0 : 1;
+  const y0 = useTransform(scrollYProgress, [0, 1], [70 * k, -70 * k]);
+  const y1 = useTransform(scrollYProgress, [0, 1], [-30 * k, 90 * k]);
+  const y2 = useTransform(scrollYProgress, [0, 1], [90 * k, -40 * k]);
+  const ys = [y0, y1, y2];
+  const ratios = ["4 / 5", "1 / 1", "3 / 4"];
+
+  return (
+    <section id="galerie" ref={ref} className="ff-section ff-wall">
+      <Tag icon={<Heart size={14} />}>Galerie</Tag>
+      <h2 className="ff-h2">
+        <Line>Ça donne faim,&nbsp;</Line>
+        <Line delay={0.1}>
+          <em className="ff-yellow">rien qu'à les voir</em>
+        </Line>
+      </h2>
+      <div className="ff-wall-grid">
+        {[0, 1, 2].map((c) => (
+          <motion.div key={c} className="ff-wall-col" style={{ y: ys[c] }}>
+            {photos
+              .filter((_, n) => n % 3 === c)
+              .map((ph, n) => (
+                <motion.div
+                  key={`${c}-${n}`}
+                  initial="hide"
+                  whileInView="show"
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ delay: n * 0.08 }}
+                >
+                  <motion.figure
+                    className="ff-wall-fig"
+                    style={{ aspectRatio: ratios[(c + n) % 3] }}
+                    variants={{
+                      hide: reduced ? { clipPath: "inset(0% 0 0 0)" } : { clipPath: "inset(100% 0 0 0)" },
+                      show: { clipPath: "inset(0% 0 0 0)", transition: { duration: 1, ease: [0.76, 0, 0.24, 1], delay: n * 0.08 } },
+                    }}
+                  >
+                    <FoodPic path={ph.src} alt={ph.alt} fallback={ph.fallback} />
+                  </motion.figure>
+                </motion.div>
+              ))}
+          </motion.div>
+        ))}
+      </div>
+      {videos.length > 0 && (
+        <div className="ff-wall-videos">
+          {videos.slice(0, 4).map((v) => (
+            <StorageVideo key={v.id} path={v.image_url} className="ff-video" />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ---------- Page plat plein écran ---------- */
+
+const rise = {
+  hide: { opacity: 0, y: 34 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.75, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] } },
+};
+
+function DishPage({
+  open,
+  menu,
+  restaurant,
+  whatsapp,
+  onClose,
+  onSwitch,
+  onReserve,
+}: {
+  open: { dish: PublicMenuItem; pt: Pt };
+  menu: PublicMenuItem[];
+  restaurant: TemplateProps["restaurant"];
+  whatsapp: string;
+  onClose: () => void;
+  onSwitch: (d: PublicMenuItem) => void;
+  onReserve: () => void;
+}) {
+  const { dish, pt } = open;
+  const cart = useCart();
+  const reduced = useReducedMotion();
+  const [qty, setQty] = useState(1);
+  const box = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setQty(1);
+    box.current?.scrollTo({ top: 0, behavior: "smooth" });
+  }, [dish.id]);
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [onClose]);
+
+  const total = dish.price * qty;
+  const delivery = restaurant.offers_delivery === true;
+  const related = useMemo(() => {
+    const same = menu.filter((m) => m.id !== dish.id && m.category === dish.category);
+    const rest = menu.filter((m) => m.id !== dish.id && m.category !== dish.category);
+    return [...same, ...rest].slice(0, 4);
+  }, [menu, dish]);
+  const waHref = whatsapp
+    ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(
+        `Bonjour ${restaurant.name}, je souhaite commander : ${qty} x ${dish.name} (${fcfa(total)}).`,
+      )}`
+    : null;
+
+  const facts: { i: ReactNode; a: string; b: string }[] = [
+    { i: <TagIcon size={18} />, a: "Catégorie", b: dish.category },
+    { i: <Truck size={18} />, a: "Service", b: delivery ? "Sur place ou livraison" : "Sur place" },
+  ];
+  if (restaurant.hours) facts.push({ i: <Clock size={18} />, a: "Horaires", b: restaurant.hours });
+
+  const addToCart = () => {
+    if (!cart) return;
+    onClose();
+    for (let n = 0; n < qty; n++) cart.addItem(dish.id);
+  };
+
+  return (
+    <motion.div
+      className="ff-dish"
+      role="dialog"
+      aria-modal="true"
+      aria-label={dish.name}
+      data-lenis-prevent
+      initial={{ clipPath: `circle(0px at ${pt.x}px ${pt.y}px)` }}
+      animate={{ clipPath: `circle(160% at ${pt.x}px ${pt.y}px)` }}
+      exit={{ clipPath: `circle(0px at ${pt.x}px ${pt.y}px)` }}
+      transition={{ duration: reduced ? 0.01 : 0.75, ease: [0.76, 0, 0.24, 1] }}
+    >
+      <div className="ff-dish-scroll" ref={box}>
+        <button className="ff-dish-close" onClick={onClose}>
+          <X size={18} /> Retour à la carte
+        </button>
+
+        <div className="ff-dish-grid">
+          <motion.div
+            key={`m-${dish.id}`}
+            className="ff-dish-media"
+            initial={reduced ? false : { opacity: 0, scale: 0.92, y: 40 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.9, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <div className="ff-dish-pic">
+              <motion.div
+                style={{ width: "100%", height: "100%" }}
+                animate={reduced ? undefined : { scale: [1, 1.07] }}
+                transition={{ duration: 12, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }}
+              >
+                <FoodPic path={dish.image_url} alt={dish.name} />
+              </motion.div>
+            </div>
+            <motion.span
+              className="ff-dish-tag"
+              initial={reduced ? false : { scale: 0, rotate: -40 }}
+              animate={{ scale: 1, rotate: 8 }}
+              transition={{ delay: 0.8, type: "spring", stiffness: 260, damping: 14 }}
+            >
+              {fcfa(dish.price)}
+            </motion.span>
+            <Slashes className="ff-slashes ff-dish-slashes" />
+          </motion.div>
+
+          <motion.div
+            key={`i-${dish.id}`}
+            className="ff-dish-info"
+            initial="hide"
+            animate="show"
+            variants={{ show: { transition: { staggerChildren: 0.07, delayChildren: 0.4 } } }}
+          >
+            <motion.span variants={rise} className="ff-tag">
+              {dish.category}
+            </motion.span>
+            <h1 className="ff-dish-title">
+              <Line delay={0.45}>{dish.name}</Line>
+            </h1>
+            <motion.p variants={rise} className="ff-dish-desc">
+              {dish.description?.trim() || "Préparé à la commande et servi chaud, comme on l'aime."}
+            </motion.p>
+
+            <motion.ul variants={rise} className="ff-facts">
+              {facts.map((f) => (
+                <li key={f.a} className="ff-fact">
+                  {f.i}
+                  <small>{f.a}</small>
+                  <b>{f.b}</b>
+                </li>
+              ))}
+            </motion.ul>
+
+            <motion.div variants={rise} className="ff-qty-row">
+              <div className="ff-qty">
+                <button aria-label="Moins" onClick={() => setQty((q) => Math.max(1, q - 1))}>
+                  −
+                </button>
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.b
+                    key={qty}
+                    initial={{ y: 14, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: -14, opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    {qty}
+                  </motion.b>
+                </AnimatePresence>
+                <button aria-label="Plus" onClick={() => setQty((q) => Math.min(50, q + 1))}>
+                  +
+                </button>
+              </div>
+              <span className="ff-total">{fcfa(total)}</span>
+            </motion.div>
+
+            <motion.div variants={rise} className="ff-how">
+              <h2>Comment commander</h2>
+              {cart && (
+                <Magnetic strength={0.12}>
+                  <button className="ff-btn ff-btn-red ff-btn-lg ff-dish-cta" onClick={addToCart}>
+                    <ShoppingBag size={18} /> Ajouter au panier · {fcfa(total)}
+                  </button>
+                </Magnetic>
+              )}
+              <div className="ff-how-grid">
+                {waHref && (
+                  <a className="ff-how-card" href={waHref} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle size={20} />
+                    <b>WhatsApp</b>
+                    <small>Envoyer ma commande</small>
+                  </a>
+                )}
+                {restaurant.phone && (
+                  <a className="ff-how-card" href={`tel:${restaurant.phone}`}>
+                    <Phone size={20} />
+                    <b>Appeler</b>
+                    <small>{restaurant.phone}</small>
+                  </a>
+                )}
+                <button className="ff-how-card" onClick={onReserve}>
+                  <CalendarDays size={20} />
+                  <b>Réserver</b>
+                  <small>Une table pour déguster</small>
+                </button>
+              </div>
+              {cart && (
+                <p className="ff-how-note">
+                  Dans votre panier, choisissez {delivery ? "sur place ou livraison" : "votre table"} et validez la commande.
+                </p>
+              )}
+            </motion.div>
+          </motion.div>
+        </div>
+
+        {related.length > 0 && (
+          <div className="ff-rel">
+            <h2>Vous aimerez aussi</h2>
+            <div className="ff-rel-grid">
+              {related.map((r, n) => (
+                <motion.button
+                  key={r.id}
+                  className="ff-rel-card"
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: n * 0.07, duration: 0.6 }}
+                  whileHover={{ y: -4 }}
+                  onClick={() => onSwitch(r)}
+                >
+                  <span className="pic">
+                    <FoodPic path={r.image_url} alt={r.name} />
+                  </span>
+                  <b>{r.name}</b>
+                  <small>{fcfa(r.price)}</small>
+                </motion.button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </motion.div>
   );
 }
 
@@ -343,7 +823,7 @@ function DishCard({
 }: {
   d: PublicMenuItem;
   i: number;
-  onOpen: (d: PublicMenuItem) => void;
+  onOpen: (d: PublicMenuItem, pt: Pt) => void;
   onAdd: (d: PublicMenuItem) => void;
   popped: boolean;
 }) {
@@ -358,11 +838,15 @@ function DishCard({
       transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: Math.min(i, 5) * 0.06 }}
     >
       <TiltCard className="ff-card" max={5}>
-        <button className="ff-card-media" onClick={() => onOpen(d)} aria-label={`Voir ${d.name}`}>
+        <button className="ff-card-media" onClick={(e) => onOpen(d, { x: e.clientX, y: e.clientY })} aria-label={`Voir ${d.name}`}>
           <FoodPic path={d.image_url} alt={d.name} />
         </button>
         <div className="ff-card-body">
-          <h3>{d.name}</h3>
+          <h3>
+            <button className="ff-card-title" onClick={(e) => onOpen(d, { x: e.clientX, y: e.clientY })}>
+              {d.name}
+            </button>
+          </h3>
           {d.description && <p>{d.description}</p>}
           <div className="ff-card-foot">
             <strong>{fcfa(d.price)}</strong>
@@ -402,7 +886,7 @@ function MenuSection({
   poppedId,
 }: {
   menu: PublicMenuItem[];
-  onOpen: (d: PublicMenuItem) => void;
+  onOpen: (d: PublicMenuItem, pt: Pt) => void;
   onAdd: (d: PublicMenuItem) => void;
   poppedId: string | null;
 }) {
@@ -493,7 +977,7 @@ function MenuSection({
 
 type Palette = Record<string, string>;
 
-function palette(light: boolean, brand?: string | null): Palette {
+function palette(light: boolean): Palette {
   const base: Palette = light
     ? {
         "--ff-bg": "#fffaf0",
@@ -513,7 +997,8 @@ function palette(light: boolean, brand?: string | null): Palette {
         "--ff-border": "rgba(255,255,255,0.13)",
         "--ff-shade": "13, 13, 13",
       };
-  const red = brand && HEX_RE.test(brand.trim()) ? brand.trim() : "#e11d2a";
+  // Identité volontairement fixe : rouge & jaune, quelle que soit la couleur du restaurant.
+  const red = "#e11d2a";
   return {
     ...base,
     "--ff-red": red,
@@ -545,12 +1030,11 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
   const [solid, setSolid] = useState(false);
   const [mob, setMob] = useState(false);
   const [active, setActive] = useState("accueil");
-  const [openDish, setOpenDish] = useState<PublicMenuItem | null>(null);
+  const [openDish, setOpenDish] = useState<{ dish: PublicMenuItem; pt: Pt } | null>(null);
   const [poppedId, setPoppedId] = useState<string | null>(null);
   const [video, setVideo] = useState(false);
 
-  const customFont = restaurant.font_family && FONT_RE.test(restaurant.font_family.trim()) ? restaurant.font_family.trim() : null;
-  const pal = useMemo(() => palette(light, restaurant.primary_color), [light, restaurant.primary_color]);
+  const pal = useMemo(() => palette(light), [light]);
 
   const rating = avgRating(reviews);
   const available = menu.filter((m) => m.available);
@@ -623,7 +1107,7 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
 
   const onAdd = (d: PublicMenuItem) => {
     if (!cart) {
-      setOpenDish(d);
+      setOpenDish({ dish: d, pt: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
       return;
     }
     cart.addItem(d.id);
@@ -648,8 +1132,11 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
     restaurant.about_text?.trim() ||
     "Nous vous offrons bien plus qu'un repas : une cuisine gourmande dans une ambiance moderne, chaleureuse et conviviale.";
 
-  const heroPhoto = gallery[0]?.image_url || null;
-  const roomPhoto = gallery[1]?.image_url || null;
+  const slides = useHeroSlides(reduced);
+  const wall: WallPhoto[] = [
+    ...gallery.slice(0, 9).map((g, k) => ({ src: g.image_url, alt: `Photo ${k + 1} de ${restaurant.name}` })),
+    ...["plat", "mangeur", "gros-plan", "boisson", "salle", "chef"].map((n) => ({ src: null, fallback: `${IMG}/${n}.webp`, alt: "Ambiance et plats" })),
+  ].slice(0, 9);
   const mixes = Array.from(new Set(available.map((m) => m.category.toUpperCase()))).slice(0, 5);
   const ticker = mixes.length ? mixes : ["BURGERS", "GRILLADES", "FRITES", "BOISSONS"];
 
@@ -669,7 +1156,7 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
   const bigBurgerY = useTransform(aboutP, [0, 1], [reduced ? 0 : 60, reduced ? 0 : -60]);
   const bigBurgerR = useTransform(aboutP, [0, 1], [reduced ? 0 : -6, reduced ? 0 : 6]);
 
-  const cssVars = { ...pal, "--ff-head": customFont ? `'${customFont}', 'Poppins'` : "'Poppins'" } as CSSProperties;
+  const cssVars = { ...pal, "--ff-head": "'Poppins'" } as CSSProperties;
 
   const navItems: [string, string, string][] = [
     ["accueil", "#accueil", "Accueil"],
@@ -681,12 +1168,6 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
   return (
     <div className="ff" style={cssVars} data-theme={light ? "light" : "dark"}>
       <link rel="stylesheet" href={FONTS} />
-      {customFont && (
-        <link
-          rel="stylesheet"
-          href={`https://fonts.googleapis.com/css2?family=${customFont.replace(/ /g, "+")}:wght@600;700;800&display=swap`}
-        />
-      )}
       <style>{CSS}</style>
 
       <IntroCurtain name={restaurant.name} bg={pal["--ff-red"]} ink={pal["--ff-red-ink"]} accent={pal["--ff-yellow"]} />
@@ -777,10 +1258,17 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
                 scale: { duration: 22, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" },
               }}
             >
-              <FoodPic path={heroPhoto} alt={restaurant.name} fallback={`${IMG}/hero.webp`} />
+              <HeroSlides i={slides.i} prev={slides.prev} />
             </motion.div>
             <div className="ff-hero-shade" />
           </motion.div>
+          <div className="ff-dots" role="tablist" aria-label="Photos">
+            {HERO_SLIDES.map((_, k) => (
+              <button key={k} role="tab" aria-selected={slides.i === k} aria-label={`Photo ${k + 1}`} className={slides.i === k ? "on" : ""} onClick={() => slides.go(k)}>
+                <i style={slides.i === k && !reduced ? { animationDuration: `${SLIDE_MS}ms` } : undefined} />
+              </button>
+            ))}
+          </div>
 
           {!reduced && (
             <motion.div className="ff-bits" style={{ x: fx, y: fy }} aria-hidden>
@@ -816,7 +1304,7 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
               )}
             </h1>
             <Appear delay={1.6} y={18}>
-              <p className="ff-lead">{sub}</p>
+              <p className="ff-lead ff-clamp">{sub}</p>
             </Appear>
             <Appear delay={1.8} y={18}>
               <div className="ff-cta">
@@ -882,7 +1370,7 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
                 viewport={{ once: true, amount: 0.3 }}
                 transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
               >
-                <FoodPic path={roomPhoto} alt="La salle" fallback={`${IMG}/salle.webp`} />
+                <FoodPic path={null} alt="La salle" fallback={`${IMG}/salle.webp`} />
               </motion.figure>
               <motion.figure
                 className="ff-polaroid ff-p2"
@@ -892,7 +1380,7 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
                 viewport={{ once: true, amount: 0.3 }}
                 transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
               >
-                <FoodPic path={gallery[2]?.image_url} alt="Notre cuisine" fallback={`${IMG}/chef.webp`} />
+                <FoodPic path={null} alt="Notre cuisine" fallback={`${IMG}/chef.webp`} />
               </motion.figure>
             </div>
 
@@ -935,7 +1423,7 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
               </ul>
               <Appear delay={0.5} y={16}>
                 <Magnetic strength={0.2}>
-                  <button className="ff-btn ff-btn-red" onClick={() => go("#burger")}>
+                  <button className="ff-btn ff-btn-red" onClick={() => go("#plateau")}>
                     Découvrir notre histoire <ArrowRight size={16} />
                   </button>
                 </Magnetic>
@@ -950,10 +1438,18 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
         <Marquee items={ticker} className="ff-ticker" speed={26} />
 
         {/* ===== Burger au scroll ===== */}
-        <BurgerBuilder reduced={reduced} />
+        <TrayBuilder reduced={reduced} onMenu={() => go("#menu")} />
 
         {/* ===== Carte ===== */}
-        <MenuSection menu={menu} onOpen={setOpenDish} onAdd={onAdd} poppedId={poppedId} />
+        <MenuSection
+          menu={menu}
+          onOpen={(d, pt) => setOpenDish({ dish: d, pt })}
+          onAdd={onAdd}
+          poppedId={poppedId}
+        />
+
+        {/* ===== Galerie ===== */}
+        <PhotoWall photos={wall} videos={videos ?? []} reduced={reduced} />
 
         {/* ===== Avis ===== */}
         <section id="avis" className="ff-section ff-reviews">
@@ -977,7 +1473,7 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
         {/* ===== Réservation ===== */}
         <section id="reservation" className="ff-resa">
           <div className="ff-resa-bg" aria-hidden>
-            <FoodPic path={roomPhoto} alt="" fallback={`${IMG}/salle.webp`} />
+            <FoodPic path={null} alt="" fallback={`${IMG}/salle.webp`} />
             <div className="ff-resa-shade" />
           </div>
           <div className="ff-resa-in">
@@ -1078,7 +1574,23 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
 
       <FloatingWhatsApp href={waHref} accent="#25d366" ink="#ffffff" />
 
-      {openDish && <DishModal dish={openDish} theme={theme} onClose={() => setOpenDish(null)} />}
+      <AnimatePresence>
+        {openDish && (
+          <DishPage
+            key="dish"
+            open={openDish}
+            menu={available}
+            restaurant={restaurant}
+            whatsapp={whatsapp}
+            onClose={() => setOpenDish(null)}
+            onSwitch={(d) => setOpenDish({ dish: d, pt: openDish.pt })}
+            onReserve={() => {
+              setOpenDish(null);
+              setTimeout(() => go("#reservation"), 450);
+            }}
+          />
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {video && videos && videos[0] && (
@@ -1143,7 +1655,7 @@ html:has(.ff), body:has(.ff) { overflow-x: clip !important; }
 @media (min-width: 900px) { .ff-burger-btn { display: none; } }
 
 /* Nav */
-.ff-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 110; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px clamp(14px, 4vw, 48px); border-bottom: 1px solid transparent; transition: background .4s, backdrop-filter .4s, border-color .4s, padding .4s; }
+.ff-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px clamp(14px, 4vw, 48px); border-bottom: 1px solid transparent; transition: background .4s, backdrop-filter .4s, border-color .4s, padding .4s; }
 .ff-nav.solid { background: color-mix(in srgb, var(--ff-bg) 82%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-color: var(--ff-border); padding-top: 9px; padding-bottom: 9px; }
 .ff-logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; min-width: 0; }
 .ff-logo-mark { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(135deg, var(--ff-yellow), var(--ff-red)); color: #fff; flex: none; }
@@ -1156,7 +1668,7 @@ html:has(.ff), body:has(.ff) { overflow-x: clip !important; }
 .ff-ul { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--ff-red); border-radius: 2px; }
 .ff-nav-cta { display: flex; align-items: center; gap: 10px; }
 @media (min-width: 900px) { .ff-links { display: flex; } }
-.ff-mobnav { position: fixed; inset: 0; z-index: 105; background: var(--ff-bg); display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 9vw; }
+.ff-mobnav { position: fixed; inset: 0; z-index: 65; background: var(--ff-bg); display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 9vw; }
 .ff-mobnav button { text-align: left; font-size: clamp(2rem, 10vw, 3.4rem); font-weight: 800; font-style: italic; line-height: 1.2; }
 
 /* Titres */
@@ -1229,7 +1741,7 @@ html:has(.ff), body:has(.ff) { overflow-x: clip !important; }
 .ff-ticker .pm-marquee-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ff-yellow); margin-left: 52px; display: inline-block; }
 
 /* Burger */
-.ff-burger { height: 420vh; position: relative; background: radial-gradient(70% 60% at 70% 45%, color-mix(in srgb, var(--ff-red) 30%, transparent), transparent 70%), var(--ff-bg); }
+.ff-burger { height: 520vh; position: relative; background: radial-gradient(70% 60% at 70% 45%, color-mix(in srgb, var(--ff-red) 30%, transparent), transparent 70%), var(--ff-bg); }
 .ff-burger-static { height: auto; padding: 80px 0; }
 .ff-burger-pin { position: sticky; top: 0; height: 100svh; display: grid; align-items: center; gap: 10px; padding: 80px clamp(16px, 5vw, 64px) 30px; max-width: 1320px; margin: 0 auto; }
 .ff-burger-static .ff-burger-pin { position: static; height: auto; }
@@ -1240,7 +1752,7 @@ html:has(.ff), body:has(.ff) { overflow-x: clip !important; }
 .ff-bl-n { color: var(--ff-yellow); font-size: .78rem; }
 .ff-bl-bar { height: 3px; background: var(--ff-border); border-radius: 3px; overflow: hidden; }
 .ff-bl-bar i { display: block; height: 100%; background: var(--ff-yellow); transform-origin: 0 50%; }
-.ff-burger-art { width: min(100%, 520px); margin: 0 auto; filter: drop-shadow(0 30px 40px rgba(0,0,0,.45)); }
+.ff-burger-art { width: min(100%, 640px); margin: 0 auto; filter: drop-shadow(0 30px 40px rgba(0,0,0,.45)); }
 .ff-burger-art svg { width: 100%; height: auto; display: block; overflow: visible; }
 @media (max-width: 899px) { .ff-burger-pin { align-content: center; } .ff-burger-art { width: min(78vw, 360px); } .ff-bl { gap: 7px; margin-top: 16px; } .ff-bl li { font-size: .82rem; } }
 
@@ -1312,4 +1824,79 @@ html:has(.ff), body:has(.ff) { overflow-x: clip !important; }
 .ff-vclose { position: absolute; top: 16px; right: 16px; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12) !important; color: #fff; }
 
 @media (prefers-reduced-motion: reduce) { .ff *, .ff *::before, .ff *::after { animation: none !important; transition-duration: .01ms !important; } }
+
+/* ===== Hero diaporama ===== */
+@keyframes ff-fill { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+.ff-slides { position: absolute; inset: 0; }
+.ff-slide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; will-change: transform, clip-path; }
+.ff-dots { position: absolute; z-index: 4; right: clamp(16px, 5vw, 64px); bottom: 26px; display: flex; gap: 8px; }
+.ff-dots button { width: 38px; height: 22px; display: grid; align-items: center; }
+.ff-dots i { display: block; height: 3px; width: 100%; background: rgba(255,255,255,.35); border-radius: 3px; position: relative; overflow: hidden; }
+.ff-dots .on i::after { content: ""; position: absolute; inset: 0; background: var(--ff-yellow); transform-origin: 0 50%; animation: ff-fill .01s linear forwards; animation-duration: inherit; }
+@media (max-width: 700px) { .ff-dots { right: auto; left: 50%; transform: translateX(-50%); bottom: 20px; } }
+.ff-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ===== Plateau ===== */
+.ff-burger::before { content: ""; position: absolute; inset: 0; background: url(/premium-motion/fastfood/plat.webp) center / cover; opacity: .07; filter: blur(6px); pointer-events: none; }
+.ff-tray-cta { margin-top: 26px; }
+@media (max-width: 899px) { .ff-tray-cta { display: none; } .ff-burger-art { width: min(86vw, 340px) !important; } }
+
+/* ===== Galerie ===== */
+.ff-wall { overflow: hidden; padding-bottom: 130px; }
+.ff-wall-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(8px, 1.6vw, 22px); max-width: 1200px; margin: 48px auto 0; align-items: start; }
+.ff-wall-col { display: grid; gap: clamp(8px, 1.6vw, 22px); }
+.ff-wall-fig { margin: 0; width: 100%; border-radius: clamp(12px, 2vw, 26px); overflow: hidden; background: var(--ff-surface); }
+.ff-wall-fig .ff-img { transition: transform .9s cubic-bezier(.16,1,.3,1); }
+.ff-wall-fig:hover .ff-img { transform: scale(1.08); }
+.ff-wall-videos { max-width: 1200px; margin: 56px auto 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.ff-wall-videos .ff-video { width: 100%; aspect-ratio: 16 / 9; border-radius: 20px; background: #000; }
+
+/* ===== Carte : titre cliquable ===== */
+.ff-card-title { text-align: left; font: inherit; color: inherit; }
+.ff-card-title:hover { color: var(--ff-yellow); }
+
+/* ===== Page plat ===== */
+.ff-dish { position: fixed; inset: 0; z-index: 90; background: var(--ff-bg); color: var(--ff-text); }
+.ff-dish::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 50% at 80% 10%, color-mix(in srgb, var(--ff-red) 28%, transparent), transparent 70%), radial-gradient(50% 40% at 0% 100%, color-mix(in srgb, var(--ff-yellow) 14%, transparent), transparent 70%); pointer-events: none; }
+.ff-dish-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.ff-dish-close { position: sticky; top: 14px; z-index: 6; margin: 14px 0 0 clamp(14px, 4vw, 48px); display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: color-mix(in srgb, var(--ff-surface) 82%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--ff-border); font-weight: 600; font-size: .9rem; }
+.ff-dish-grid { position: relative; max-width: 1240px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 48px) 56px; display: grid; gap: 30px; }
+@media (min-width: 900px) { .ff-dish-grid { grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: start; } .ff-dish-media { position: sticky; top: 84px; } }
+.ff-dish-media { position: relative; }
+.ff-dish-pic { aspect-ratio: 4 / 3.3; border-radius: 28px; overflow: hidden; box-shadow: 0 40px 80px rgba(0,0,0,.45); background: var(--ff-surface); }
+.ff-dish-tag { position: absolute; right: -6px; top: -16px; background: var(--ff-yellow); color: #141414; padding: 10px 18px; border-radius: 16px; font-weight: 800; box-shadow: 0 14px 30px rgba(0,0,0,.35); }
+.ff-dish-slashes { position: absolute; left: -22px; bottom: 22px; width: 42px; color: var(--ff-yellow); }
+.ff-dish-info { position: relative; display: grid; align-content: start; gap: 0; }
+.ff-dish-info .ff-tag { justify-self: start; }
+.ff-dish-title { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; line-height: 1.06; margin: 14px 0 4px; font-family: var(--ff-head), sans-serif; }
+.ff-dish-price { font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800; color: var(--ff-yellow); margin: 0 0 12px; }
+.ff-dish-desc { color: var(--ff-muted); line-height: 1.75; max-width: 56ch; margin: 0; }
+.ff-facts { list-style: none; padding: 0; margin: 22px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ff-fact { padding: 12px 14px; border-radius: 16px; border: 1px solid var(--ff-border); background: var(--ff-surface); display: grid; gap: 2px; justify-items: start; }
+.ff-fact svg { color: var(--ff-red); }
+.ff-fact small { color: var(--ff-muted); font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; }
+.ff-fact b { font-size: .92rem; }
+.ff-qty-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border: 1px solid var(--ff-border); border-radius: 16px; background: var(--ff-surface); margin-bottom: 6px; }
+.ff-qty { display: flex; align-items: center; gap: 12px; }
+.ff-qty button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--ff-border); display: grid; place-items: center; font-weight: 800; font-size: 1.15rem; transition: background .2s, transform .2s; }
+.ff-qty button:hover { background: var(--ff-red); color: var(--ff-red-ink); }
+.ff-qty button:active { transform: scale(.88); }
+.ff-qty b { min-width: 28px; text-align: center; font-size: 1.15rem; }
+.ff-total { font-weight: 800; font-size: 1.3rem; color: var(--ff-yellow); }
+.ff-how h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .16em; color: var(--ff-muted); margin: 26px 0 12px; font-weight: 700; }
+.ff-dish-cta { width: 100%; justify-content: center; }
+.ff-how-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 12px; }
+.ff-how-card { display: grid; gap: 2px; justify-items: start; padding: 14px; border-radius: 16px; border: 1px solid var(--ff-border); background: var(--ff-surface); text-align: left; transition: transform .3s, border-color .3s; min-width: 0; }
+.ff-how-card:hover { transform: translateY(-3px); border-color: var(--ff-red); }
+.ff-how-card svg { color: var(--ff-red); margin-bottom: 4px; }
+.ff-how-card small { color: var(--ff-muted); font-size: .76rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ff-how-note { font-size: .82rem; color: var(--ff-muted); margin: 12px 0 0; line-height: 1.5; }
+.ff-rel { position: relative; max-width: 1240px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px) 90px; }
+.ff-rel h2 { font-size: 1.3rem; font-weight: 800; margin: 0 0 16px; }
+.ff-rel-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (min-width: 900px) { .ff-rel-grid { grid-template-columns: repeat(4, 1fr); } }
+.ff-rel-card { display: grid; text-align: left; border-radius: 18px; overflow: hidden; border: 1px solid var(--ff-border); background: var(--ff-surface); align-content: start; }
+.ff-rel-card .pic { display: block; aspect-ratio: 4 / 3; overflow: hidden; }
+.ff-rel-card b { padding: 10px 12px 0; font-size: .92rem; }
+.ff-rel-card small { padding: 2px 12px 12px; color: var(--ff-yellow); font-weight: 700; }
 `;
