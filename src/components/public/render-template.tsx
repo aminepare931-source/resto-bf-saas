@@ -21,6 +21,7 @@ const Premium = {
 const Motion = {
   aurum: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionAurum }))),
   braise: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionBraise }))),
+  fastfood: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionFastfood }))),
   neon: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionNeon }))),
   terroir: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionTerroir }))),
 };
@@ -55,6 +56,8 @@ function pick(template: string | null): React.LazyExoticComponent<(p: TemplatePr
       return Motion.aurum;
     case "pm-braise":
       return Motion.braise;
+    case "pm-fastfood":
+      return Motion.fastfood;
     case "pm-neon":
       return Motion.neon;
     case "pm-terroir":

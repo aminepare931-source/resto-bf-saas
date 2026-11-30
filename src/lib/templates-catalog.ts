@@ -47,6 +47,14 @@ export const TEMPLATE_CATALOG: TemplateEntry[] = [
     features: ["Braises animées", "Image révélée au scroll", "Menu défilant en horizontal", "Scroll fluide"],
   },
   {
+    id: "pm-fastfood",
+    name: "Fast Street",
+    tagline: "Fast-food, burgers et glaces, rouge & jaune",
+    tier: "premium",
+    vibe: "radial-gradient(120% 120% at 70% 0%, #ffd23f 0%, #e11d2e 45%, #140c0c 100%)",
+    features: ["Burger qui se compose au scroll", "Carrousel de carte interactif", "Thème clair / sombre", "Ajout au panier animé"],
+  },
+  {
     id: "pm-neon",
     name: "Néon Lounge",
     tagline: "Nuit, halo lumineux et cartes 3D",

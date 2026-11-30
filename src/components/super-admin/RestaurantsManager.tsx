@@ -29,6 +29,7 @@ const TEMPLATES = [
   "std-moderne",
   "pm-aurum",
   "pm-braise",
+  "pm-fastfood",
   "pm-neon",
   "pm-terroir",
   "prem-royal",
