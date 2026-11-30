@@ -5,8 +5,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRestaurant } from "@/hooks/use-my-restaurant";
-import { renderTemplate } from "@/components/public/render-template";
-import { demoData } from "@/components/public/demo-data";
 import {
   Sparkles,
   Check,
@@ -453,7 +451,12 @@ function PreviewModal({
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto bg-canvas">{renderTemplate(tpl.id, demoData)}</div>
+      <iframe
+        key={tpl.id}
+        title={`Aperçu ${tpl.name}`}
+        src={`/demo?tpl=${encodeURIComponent(tpl.id)}`}
+        className="flex-1 w-full border-0 bg-[#0a0a0f]"
+      />
     </div>
   );
 }

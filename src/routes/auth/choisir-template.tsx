@@ -5,8 +5,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthShell } from "@/components/auth/AuthShell";
-import { renderTemplate } from "@/components/public/render-template";
-import { demoData } from "@/components/public/demo-data";
 import { Lock, Check, Eye, X } from "lucide-react";
 
 export const Route = createFileRoute("/auth/choisir-template")({
@@ -249,7 +247,12 @@ function PreviewModal({
           </button>
         </div>
       </header>
-      <div className="flex-1 overflow-y-auto bg-[#0a0a0f]">{renderTemplate(tpl.id, demoData)}</div>
+      <iframe
+        key={tpl.id}
+        title={`Aperçu ${tpl.name}`}
+        src={`/demo?tpl=${encodeURIComponent(tpl.id)}`}
+        className="flex-1 w-full border-0 bg-[#0a0a0f]"
+      />
     </div>
   );
 }
