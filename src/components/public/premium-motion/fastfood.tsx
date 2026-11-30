@@ -12,6 +12,14 @@ import {
 import {
   ArrowRight,
   CalendarDays,
+  Check,
+  CheckCircle2,
+  Copy,
+  Minus,
+  Navigation,
+  Receipt,
+  Search,
+  Trash2,
   ChefHat,
   ChevronLeft,
   ChevronRight,
@@ -45,10 +53,12 @@ import {
   ReviewForm,
   ReviewList,
   avgRating,
+  buildViewHref,
   groupByCategory,
 } from "../shared";
 import type { PublicMenuItem, TemplateProps, Theme } from "../shared";
 import { useCart } from "../CartContext";
+import { STATUS_ICONS, STATUS_LABELS, useOrderFlow } from "../OrderCart";
 import {
   Appear,
   CountUp,
@@ -521,10 +531,14 @@ function PhotoWall({
   photos,
   videos,
   reduced,
+  hideHead,
+  onPick,
 }: {
   photos: WallPhoto[];
   videos: { id: string; image_url: string }[];
   reduced: boolean;
+  hideHead?: boolean;
+  onPick?: (i: number) => void;
 }) {
   const ref = useRef<HTMLElement | null>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
@@ -537,21 +551,27 @@ function PhotoWall({
 
   return (
     <section id="galerie" ref={ref} className="ff-section ff-wall">
-      <Tag icon={<Heart size={14} />}>Galerie</Tag>
-      <h2 className="ff-h2">
-        <Line>Ça donne faim,&nbsp;</Line>
-        <Line delay={0.1}>
-          <em className="ff-yellow">rien qu'à les voir</em>
-        </Line>
-      </h2>
+      {!hideHead && (
+        <>
+          <Tag icon={<Heart size={14} />}>Galerie</Tag>
+          <h2 className="ff-h2">
+            <Line>Ça donne faim,&nbsp;</Line>
+            <Line delay={0.1}>
+              <em className="ff-yellow">rien qu'à les voir</em>
+            </Line>
+          </h2>
+        </>
+      )}
       <div className="ff-wall-grid">
         {[0, 1, 2].map((c) => (
           <motion.div key={c} className="ff-wall-col" style={{ y: ys[c] }}>
             {photos
+              .map((ph, gi) => ({ ph, gi }))
               .filter((_, n) => n % 3 === c)
-              .map((ph, n) => (
+              .map(({ ph, gi }, n) => (
                 <motion.div
                   key={`${c}-${n}`}
+                  onClick={onPick ? () => onPick(gi) : undefined}
                   initial="hide"
                   whileInView="show"
                   viewport={{ once: true, amount: 0.15 }}
@@ -577,6 +597,13 @@ function PhotoWall({
           {videos.slice(0, 4).map((v) => (
             <StorageVideo key={v.id} path={v.image_url} className="ff-video" />
           ))}
+        </div>
+      )}
+      {!hideHead && (
+        <div className="ff-more">
+          <a className="ff-btn ff-btn-line" href={buildViewHref("galerie")}>
+            Voir toute la galerie <ArrowRight size={16} />
+          </a>
         </div>
       )}
     </section>
@@ -820,12 +847,14 @@ function DishCard({
   onOpen,
   onAdd,
   popped,
+  canAdd = true,
 }: {
   d: PublicMenuItem;
   i: number;
   onOpen: (d: PublicMenuItem, pt: Pt) => void;
   onAdd: (d: PublicMenuItem) => void;
   popped: boolean;
+  canAdd?: boolean;
 }) {
   return (
     <motion.article
@@ -850,6 +879,7 @@ function DishCard({
           {d.description && <p>{d.description}</p>}
           <div className="ff-card-foot">
             <strong>{fcfa(d.price)}</strong>
+            {canAdd && (
             <motion.button
               className="ff-plus"
               aria-label={`Ajouter ${d.name}`}
@@ -872,6 +902,7 @@ function DishCard({
                 )}
               </AnimatePresence>
             </motion.button>
+            )}
           </div>
         </div>
       </TiltCard>
@@ -884,11 +915,13 @@ function MenuSection({
   onOpen,
   onAdd,
   poppedId,
+  canAdd,
 }: {
   menu: PublicMenuItem[];
   onOpen: (d: PublicMenuItem, pt: Pt) => void;
   onAdd: (d: PublicMenuItem) => void;
   poppedId: string | null;
+  canAdd: boolean;
 }) {
   const groups = useMemo(() => groupByCategory(menu.filter((m) => m.available)), [menu]);
   const [active, setActive] = useState("Tous");
@@ -922,9 +955,9 @@ function MenuSection({
           </h2>
         </div>
         <Magnetic strength={0.2}>
-          <button className="ff-btn ff-btn-line" onClick={() => setAll((s) => !s)}>
-            {all ? "Voir en carrousel" : "Voir tout le menu"} <ArrowRight size={16} />
-          </button>
+          <a className="ff-btn ff-btn-line" href={buildViewHref("menu")}>
+            Voir tout le menu <ArrowRight size={16} />
+          </a>
         </Magnetic>
       </div>
 
@@ -963,13 +996,1185 @@ function MenuSection({
         <div ref={rail} className={all ? "ff-rail ff-rail-grid" : "ff-rail"}>
           <AnimatePresence mode="popLayout" initial={false}>
             {rows.map((d, i) => (
-              <DishCard key={d.id} d={d} i={i} onOpen={onOpen} onAdd={onAdd} popped={poppedId === d.id} />
+              <DishCard key={d.id} d={d} i={i} onOpen={onOpen} onAdd={onAdd} popped={poppedId === d.id} canAdd={canAdd} />
             ))}
           </AnimatePresence>
         </div>
       </div>
       {!rows.length && <p className="ff-empty">Le menu arrive très bientôt.</p>}
     </section>
+  );
+}
+
+/* ============================================================
+   Pages séparées (vue = ?view=...) + localisation + commande
+   ============================================================ */
+
+const VIEW_KEYS = ["accueil", "menu", "experience", "galerie", "avis", "localisation", "reservation"] as const;
+type ViewKey = (typeof VIEW_KEYS)[number];
+const NAV_LINKS: { k: ViewKey; label: string }[] = [
+  { k: "accueil", label: "Accueil" },
+  { k: "menu", label: "Menu" },
+  { k: "experience", label: "Notre histoire" },
+  { k: "galerie", label: "Galerie" },
+  { k: "avis", label: "Avis" },
+  { k: "localisation", label: "Localisation" },
+];
+const viewHref = (k: ViewKey) => buildViewHref(k);
+
+function PageHero({
+  crumb,
+  eyebrow,
+  icon,
+  title,
+  em,
+  sub,
+  photo,
+}: {
+  crumb: string;
+  eyebrow: string;
+  icon: ReactNode;
+  title: string;
+  em: string;
+  sub?: string;
+  photo: string;
+}) {
+  return (
+    <section className="ff-phero">
+      <div className="ff-phero-bg" aria-hidden>
+        <motion.img
+          src={photo}
+          alt=""
+          initial={{ scale: 1.22 }}
+          animate={{ scale: 1.04 }}
+          transition={{ duration: 2.6, ease: [0.16, 1, 0.3, 1] }}
+        />
+        <div className="ff-phero-shade" />
+      </div>
+      <div className="ff-phero-in">
+        <motion.nav
+          className="ff-crumb"
+          aria-label="Fil d'Ariane"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+        >
+          <a href={viewHref("accueil")}>Accueil</a>
+          <ChevronRight size={14} />
+          <span>{crumb}</span>
+        </motion.nav>
+        <Tag icon={icon}>{eyebrow}</Tag>
+        <h1 className="ff-h1 ff-phero-h">
+          <Line delay={0.55}>{title}</Line>
+          <span className="ff-hl ff-hl-big">
+            <Line delay={0.67} className="ff-yellow">
+              {em}
+            </Line>
+            <Swoosh color="var(--ff-red)" delay={1.3} />
+          </span>
+        </h1>
+        {sub && (
+          <Appear delay={1} y={16}>
+            <p className="ff-lead ff-clamp">{sub}</p>
+          </Appear>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Page Menu ---------- */
+
+function MenuPage({
+  menu,
+  onOpen,
+  onAdd,
+  poppedId,
+  canAdd,
+}: {
+  menu: PublicMenuItem[];
+  onOpen: (d: PublicMenuItem, pt: Pt) => void;
+  onAdd: (d: PublicMenuItem) => void;
+  poppedId: string | null;
+  canAdd: boolean;
+}) {
+  const all = useMemo(() => menu.filter((m) => m.available), [menu]);
+  const cats = useMemo(() => Array.from(new Set(all.map((m) => m.category))), [all]);
+  const [cat, setCat] = useState("Tous");
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState<"carte" | "asc" | "desc">("carte");
+
+  const rows = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    let r = all.filter(
+      (m) =>
+        (cat === "Tous" || m.category === cat) &&
+        (!needle || m.name.toLowerCase().includes(needle) || (m.description ?? "").toLowerCase().includes(needle)),
+    );
+    if (sort === "asc") r = [...r].sort((a, b) => a.price - b.price);
+    if (sort === "desc") r = [...r].sort((a, b) => b.price - a.price);
+    return r;
+  }, [all, cat, q, sort]);
+
+  const grouped = cat === "Tous" && !q.trim() && sort === "carte";
+
+  return (
+    <>
+      <PageHero
+        crumb="Menu"
+        eyebrow="La carte"
+        icon={<UtensilsCrossed size={14} />}
+        title="Toute notre"
+        em="carte"
+        sub={`${all.length} ${all.length > 1 ? "plats et boissons" : "plat"}, préparés à la commande.`}
+        photo={`${IMG}/plat.webp`}
+      />
+      <section className="ff-section ff-mpage">
+        <div className="ff-toolbar">
+          <label className="ff-search">
+            <Search size={18} />
+            <input value={q} onChange={(e) => setQ(e.target.value.slice(0, 60))} placeholder="Rechercher un burger, une boisson…" />
+            {q && (
+              <button type="button" aria-label="Effacer" onClick={() => setQ("")}>
+                <X size={16} />
+              </button>
+            )}
+          </label>
+          <select className="ff-sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Trier">
+            <option value="carte">Ordre de la carte</option>
+            <option value="asc">Prix croissant</option>
+            <option value="desc">Prix décroissant</option>
+          </select>
+        </div>
+        <div className="ff-pills ff-pills-sticky" role="tablist">
+          {["Tous", ...cats].map((n) => (
+            <button key={n} role="tab" aria-selected={cat === n} className={cat === n ? "on" : ""} onClick={() => setCat(n)}>
+              {cat === n && (
+                <motion.span layoutId="ff-pill-page" className="ff-pill-bg" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
+              )}
+              <span>
+                {n}
+                <small>{n === "Tous" ? all.length : all.filter((m) => m.category === n).length}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {grouped ? (
+          cats.map((c) => (
+            <div key={c} className="ff-cat-block">
+              <motion.h2
+                className="ff-cat-title"
+                initial={{ opacity: 0, x: -30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+              >
+                {c}
+                <i />
+              </motion.h2>
+              <div className="ff-grid">
+                {all
+                  .filter((m) => m.category === c)
+                  .map((d, i) => (
+                    <DishCard key={d.id} d={d} i={i} onOpen={onOpen} onAdd={onAdd} popped={poppedId === d.id} canAdd={canAdd} />
+                  ))}
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="ff-grid">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {rows.map((d, i) => (
+                <DishCard key={d.id} d={d} i={i} onOpen={onOpen} onAdd={onAdd} popped={poppedId === d.id} canAdd={canAdd} />
+              ))}
+            </AnimatePresence>
+          </div>
+        )}
+        {!rows.length && (
+          <div className="ff-empty-box">
+            <Sandwich size={40} />
+            <p>Aucun plat ne correspond à « {q} ».</p>
+            <button className="ff-btn ff-btn-line" onClick={() => { setQ(""); setCat("Tous"); }}>
+              Tout afficher
+            </button>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
+/* ---------- Page Notre histoire ---------- */
+
+function StoryPage({
+  restaurant,
+  about,
+  stats,
+  reduced,
+  onMenu,
+}: {
+  restaurant: TemplateProps["restaurant"];
+  about: string;
+  stats: { n: number; label: string; dec?: number; suffix?: string }[];
+  reduced: boolean;
+  onMenu: () => void;
+}) {
+  const values = [
+    { i: <ChefHat size={30} strokeWidth={1.6} />, a: "Qualité avant tout", b: "Des produits choisis avec soin et une cuisine faite à la commande." },
+    { i: <Smile size={30} strokeWidth={1.6} />, a: "Un service rapide", b: "Votre repas arrive vite, sans jamais sacrifier l'accueil." },
+    { i: <Star size={30} strokeWidth={1.6} />, a: "Un goût inoubliable", b: "Des recettes généreuses qui donnent envie de revenir." },
+  ];
+  return (
+    <>
+      <PageHero
+        crumb="Notre histoire"
+        eyebrow="Notre histoire"
+        icon={<Smile size={14} />}
+        title="Une expérience"
+        em="unique"
+        sub={`${restaurant.name} · ${restaurant.city}`}
+        photo={`${IMG}/table.webp`}
+      />
+      <section className="ff-section ff-story">
+        <div className="ff-story-grid">
+          <div className="ff-photos ff-photos-story">
+            <Slashes className="ff-slashes ff-slashes-a" />
+            <motion.figure
+              className="ff-polaroid ff-p1"
+              initial={reduced ? false : { opacity: 0, x: -80, rotate: -14 }}
+              whileInView={{ opacity: 1, x: 0, rotate: -4 }}
+              whileHover={{ rotate: 0, scale: 1.03 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <FoodPic path={null} alt="La salle" fallback={`${IMG}/salle.webp`} />
+            </motion.figure>
+            <motion.figure
+              className="ff-polaroid ff-p2"
+              initial={reduced ? false : { opacity: 0, x: 80, y: 40, rotate: 16 }}
+              whileInView={{ opacity: 1, x: 0, y: 0, rotate: 5 }}
+              whileHover={{ rotate: 0, scale: 1.05 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
+            >
+              <FoodPic path={null} alt="Notre cuisine" fallback={`${IMG}/chef.webp`} />
+            </motion.figure>
+          </div>
+          <div>
+            <h2 className="ff-h2">
+              <Line>Bien plus qu'un repas,&nbsp;</Line>
+              <Line delay={0.1}>
+                <em className="ff-yellow">une ambiance</em>
+              </Line>
+            </h2>
+            <Appear delay={0.15} y={20}>
+              <p className="ff-p ff-story-p">{about}</p>
+            </Appear>
+            <Appear delay={0.3} y={20}>
+              <a className="ff-btn ff-btn-red" href={viewHref("menu")}>
+                Voir la carte <ArrowRight size={16} />
+              </a>
+            </Appear>
+          </div>
+        </div>
+
+        <ul className="ff-stats">
+          {stats.map((s) => (
+            <motion.li
+              key={s.label}
+              initial={reduced ? false : { opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <b>
+                <CountUp to={s.n} decimals={s.dec ?? 0} />
+                {s.suffix}
+              </b>
+              <span>{s.label}</span>
+            </motion.li>
+          ))}
+        </ul>
+
+        <ul className="ff-values">
+          {values.map((v, k) => (
+            <motion.li
+              key={v.a}
+              initial={reduced ? false : { opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              whileHover={{ y: -6 }}
+              viewport={{ once: true }}
+              transition={{ delay: k * 0.1, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <span className="ff-feat-ic">{v.i}</span>
+              <h3>{v.a}</h3>
+              <p>{v.b}</p>
+            </motion.li>
+          ))}
+        </ul>
+      </section>
+      <TrayBuilder reduced={reduced} onMenu={onMenu} />
+      <section className="ff-band">
+        <h2 className="ff-h2">
+          <Line>Prêt à craquer ?</Line>
+        </h2>
+        <div className="ff-band-cta">
+          <a className="ff-btn ff-btn-yellow ff-btn-lg" href={viewHref("menu")}>
+            Commander <ArrowRight size={18} />
+          </a>
+          <a className="ff-btn ff-btn-line ff-btn-lg" href={viewHref("reservation")}>
+            Réserver une table
+          </a>
+        </div>
+      </section>
+    </>
+  );
+}
+
+/* ---------- Page Galerie + visionneuse ---------- */
+
+function Lightbox({
+  photos,
+  index,
+  onIndex,
+  onClose,
+}: {
+  photos: WallPhoto[];
+  index: number;
+  onIndex: (i: number) => void;
+  onClose: () => void;
+}) {
+  const n = photos.length;
+  const prev = () => onIndex((index - 1 + n) % n);
+  const next = () => onIndex((index + 1) % n);
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowLeft") prev();
+      if (e.key === "ArrowRight") next();
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  });
+  const ph = photos[index];
+  return (
+    <motion.div className="ff-lightbox" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} role="dialog" aria-modal="true" aria-label="Photo en grand">
+      <button className="ff-vclose" aria-label="Fermer" onClick={onClose}>
+        <X size={22} />
+      </button>
+      <button className="ff-lb-arrow ff-lb-l" aria-label="Photo précédente" onClick={(e) => { e.stopPropagation(); prev(); }}>
+        <ChevronLeft size={26} />
+      </button>
+      <button className="ff-lb-arrow ff-lb-r" aria-label="Photo suivante" onClick={(e) => { e.stopPropagation(); next(); }}>
+        <ChevronRight size={26} />
+      </button>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={index}
+          className="ff-lb-pic"
+          initial={{ opacity: 0, scale: 0.92, x: 40 }}
+          animate={{ opacity: 1, scale: 1, x: 0 }}
+          exit={{ opacity: 0, scale: 0.95, x: -40 }}
+          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          drag="x"
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.4}
+          onDragEnd={(_, info) => {
+            if (info.offset.x < -80) next();
+            else if (info.offset.x > 80) prev();
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <FoodPic path={ph.src} alt={ph.alt} fallback={ph.fallback} />
+        </motion.div>
+      </AnimatePresence>
+      <span className="ff-lb-count">
+        {index + 1} / {n}
+      </span>
+    </motion.div>
+  );
+}
+
+function GalleryPage({
+  photos,
+  videos,
+  reduced,
+}: {
+  photos: WallPhoto[];
+  videos: { id: string; image_url: string }[];
+  reduced: boolean;
+}) {
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <>
+      <PageHero
+        crumb="Galerie"
+        eyebrow="Galerie"
+        icon={<Heart size={14} />}
+        title="Ça donne faim,"
+        em="rien qu'à les voir"
+        sub={`${photos.length} photos${videos.length ? ` et ${videos.length} vidéo${videos.length > 1 ? "s" : ""}` : ""}.`}
+        photo={`${IMG}/gros-plan.webp`}
+      />
+      <PhotoWall photos={photos} videos={videos} reduced={reduced} hideHead onPick={(i) => setOpen(i)} />
+      <AnimatePresence>
+        {open !== null && <Lightbox photos={photos} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
+      </AnimatePresence>
+    </>
+  );
+}
+
+/* ---------- Page Avis ---------- */
+
+function ReviewsPage({
+  restaurant,
+  reviews,
+  theme,
+  light,
+}: {
+  restaurant: TemplateProps["restaurant"];
+  reviews: TemplateProps["reviews"];
+  theme: Theme;
+  light: boolean;
+}) {
+  const avg = avgRating(reviews) ?? 0;
+  const dist = [5, 4, 3, 2, 1].map((s) => ({ s, n: reviews.filter((r) => Math.round(r.rating) === s).length }));
+  const max = Math.max(1, ...dist.map((d) => d.n));
+  return (
+    <>
+      <PageHero
+        crumb="Avis"
+        eyebrow="Avis clients"
+        icon={<Star size={14} />}
+        title="Ils ont goûté,"
+        em="ils en parlent"
+        photo={`${IMG}/mangeur.webp`}
+      />
+      <section className="ff-section ff-rpage">
+        <div className="ff-rgrid">
+          <motion.aside
+            className="ff-score"
+            initial={{ opacity: 0, y: 40 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <b className="ff-score-n">
+              {reviews.length ? <CountUp to={avg} decimals={1} /> : "—"}
+              <small>/5</small>
+            </b>
+            <div className="ff-stars ff-stars-lg" aria-hidden>
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Star key={i} size={22} fill="currentColor" style={{ opacity: i < Math.round(avg) ? 1 : 0.25 }} />
+              ))}
+            </div>
+            <p>
+              {reviews.length ? `${reviews.length} avis sur ${restaurant.name}` : "Soyez le premier à donner votre avis"}
+            </p>
+            <ul className="ff-dist">
+              {dist.map((d) => (
+                <li key={d.s}>
+                  <span>{d.s}</span>
+                  <Star size={12} fill="currentColor" />
+                  <em>
+                    <motion.i
+                      initial={{ scaleX: 0 }}
+                      whileInView={{ scaleX: d.n / max }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 1, delay: 0.2 + (5 - d.s) * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                    />
+                  </em>
+                  <small>{d.n}</small>
+                </li>
+              ))}
+            </ul>
+          </motion.aside>
+          <div>
+            <Appear>
+              <ReviewList reviews={reviews} theme={{ ...theme, surface: light ? "#fff" : "#1a1a1a" }} />
+            </Appear>
+            <Appear delay={0.1}>
+              <div className="ff-glass ff-glass-gap">
+                <ReviewForm restaurantId={restaurant.id} theme={theme} />
+              </div>
+            </Appear>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+/* ---------- Localisation ---------- */
+
+function LocationBlock({
+  restaurant,
+  waHref,
+  full,
+}: {
+  restaurant: TemplateProps["restaurant"];
+  waHref: string | null;
+  full?: boolean;
+}) {
+  const [copied, setCopied] = useState(false);
+  const hasCity = !!restaurant.address && !!restaurant.city && restaurant.address.toLowerCase().includes(restaurant.city.toLowerCase());
+  const address = [restaurant.address, hasCity ? "" : restaurant.city, "Burkina Faso"].filter(Boolean).join(", ");
+  const q = encodeURIComponent(address);
+  const mapSrc = `https://www.google.com/maps?q=${q}&z=16&output=embed`;
+  const dir = `https://www.google.com/maps/dir/?api=1&destination=${q}`;
+  const view = `https://www.google.com/maps/search/?api=1&query=${q}`;
+  const delivery = restaurant.offers_delivery === true;
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* presse-papiers indisponible */
+    }
+  };
+
+  const cards: { i: ReactNode; a: string; b: ReactNode }[] = [
+    {
+      i: <MapPin size={22} />,
+      a: "Adresse",
+      b: (
+        <>
+          <span>{address}</span>
+          <button className="ff-copy" onClick={copy}>
+            {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Copié" : "Copier"}
+          </button>
+        </>
+      ),
+    },
+  ];
+  if (restaurant.hours) cards.push({ i: <Clock size={22} />, a: "Horaires", b: <span>{restaurant.hours}</span> });
+  if (restaurant.phone)
+    cards.push({
+      i: <Phone size={22} />,
+      a: "Téléphone",
+      b: <a href={`tel:${restaurant.phone}`}>{restaurant.phone}</a>,
+    });
+  if (delivery)
+    cards.push({ i: <Truck size={22} />, a: "Livraison", b: <span>Nous livrons autour de {restaurant.city}.</span> });
+
+  return (
+    <section id="localisation" className={`ff-section ff-loc${full ? " ff-loc-full" : ""}`}>
+      {!full && (
+        <>
+          <Tag icon={<MapPin size={14} />}>Où nous trouver</Tag>
+          <h2 className="ff-h2">
+            <Line>Venez nous&nbsp;</Line>
+            <span className="ff-hl">
+              <Line delay={0.12}>
+                <em className="ff-yellow">rendre visite</em>
+              </Line>
+              <Swoosh color="var(--ff-red)" delay={0.6} />
+            </span>
+          </h2>
+        </>
+      )}
+      <div className="ff-loc-grid">
+        <motion.div
+          className="ff-map"
+          initial={{ opacity: 0, scale: 0.94, y: 40 }}
+          whileInView={{ opacity: 1, scale: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <div className="ff-radar" aria-hidden>
+            <i />
+            <i />
+            <i />
+            <MapPin size={34} />
+          </div>
+          <iframe title={`Carte : ${restaurant.name}`} src={mapSrc} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+          <motion.div
+            className="ff-map-card"
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.5, duration: 0.7 }}
+          >
+            <span className="ff-logo-mark">
+              <Sandwich size={20} />
+            </span>
+            <div>
+              <b>{restaurant.name}</b>
+              <small>{hasCity ? restaurant.address : [restaurant.address, restaurant.city].filter(Boolean).join(", ")}</small>
+            </div>
+          </motion.div>
+        </motion.div>
+
+        <div className="ff-loc-info">
+          <ul className="ff-loc-cards">
+            {cards.map((c, k) => (
+              <motion.li
+                key={c.a}
+                initial={{ opacity: 0, x: 40 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ delay: k * 0.1, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <span className="ff-loc-ic">{c.i}</span>
+                <div>
+                  <small>{c.a}</small>
+                  {c.b}
+                </div>
+              </motion.li>
+            ))}
+          </ul>
+          <div className="ff-loc-cta">
+            <Magnetic strength={0.15}>
+              <a className="ff-btn ff-btn-red" href={dir} target="_blank" rel="noopener noreferrer">
+                <Navigation size={16} /> Itinéraire
+              </a>
+            </Magnetic>
+            <a className="ff-btn ff-btn-line" href={view} target="_blank" rel="noopener noreferrer">
+              Ouvrir dans Maps
+            </a>
+            {waHref && (
+              <a className="ff-btn ff-btn-line" href={waHref} target="_blank" rel="noopener noreferrer">
+                <MessageCircle size={16} /> WhatsApp
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Réservation (accueil + page) ---------- */
+
+function ResaSection({
+  restaurant,
+  theme,
+  waHref,
+}: {
+  restaurant: TemplateProps["restaurant"];
+  theme: Theme;
+  waHref: string | null;
+}) {
+  return (
+    <section id="reservation" className="ff-resa">
+      <div className="ff-resa-bg" aria-hidden>
+        <FoodPic path={null} alt="" fallback={`${IMG}/salle.webp`} />
+        <div className="ff-resa-shade" />
+      </div>
+      <div className="ff-resa-in">
+        <div>
+          <Tag icon={<CalendarDays size={14} />}>Réservation</Tag>
+          <h2 className="ff-h2">
+            <Line>Réservez votre table</Line>
+            <Line delay={0.1}>
+              en <em className="ff-yellow">quelques clics</em>
+              <b className="ff-red"> !</b>
+            </Line>
+          </h2>
+          <Appear delay={0.15} y={20}>
+            <p className="ff-p">
+              Profitez d'un service rapide et d'une ambiance unique pour vos repas en famille, entre amis ou en équipe.
+            </p>
+          </Appear>
+          {restaurant.hours && (
+            <Appear delay={0.2} y={16}>
+              <p className="ff-resa-hours">
+                <Clock size={16} /> {restaurant.hours}
+              </p>
+            </Appear>
+          )}
+          {waHref && (
+            <Appear delay={0.25} y={20}>
+              <Magnetic strength={0.2}>
+                <a className="ff-btn ff-btn-yellow" href={waHref} target="_blank" rel="noopener noreferrer">
+                  <MessageCircle size={18} /> Réserver sur WhatsApp <ArrowRight size={16} />
+                </a>
+              </Magnetic>
+            </Appear>
+          )}
+        </div>
+        <Appear delay={0.1} y={40}>
+          <div className="ff-glass ff-glass-form">
+            <AdvancedReservationForm restaurantId={restaurant.id} restaurantName={restaurant.name} theme={theme} waLink={waHref} />
+          </div>
+        </Appear>
+      </div>
+    </section>
+  );
+}
+
+function ReservationPage(props: { restaurant: TemplateProps["restaurant"]; theme: Theme; waHref: string | null }) {
+  const steps = [
+    { i: <CalendarDays size={24} />, a: "Choisissez", b: "la date et l'heure qui vous arrangent." },
+    { i: <Smile size={24} />, a: "Précisez", b: "le nombre de personnes et vos souhaits." },
+    { i: <CheckCircle2 size={24} />, a: "Envoyez", b: "votre demande, on s'occupe du reste." },
+  ];
+  return (
+    <>
+      <PageHero
+        crumb="Réservation"
+        eyebrow="Réservation"
+        icon={<CalendarDays size={14} />}
+        title="Réservez votre"
+        em="table"
+        photo={`${IMG}/salle.webp`}
+      />
+      <section className="ff-section ff-steps-sec">
+        <ol className="ff-steps">
+          {steps.map((s, k) => (
+            <motion.li
+              key={s.a}
+              initial={{ opacity: 0, y: 36 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: k * 0.12, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <span className="ff-step-n">{k + 1}</span>
+              <span className="ff-feat-ic">{s.i}</span>
+              <b>{s.a}</b>
+              <small>{s.b}</small>
+            </motion.li>
+          ))}
+        </ol>
+      </section>
+      <ResaSection {...props} />
+    </>
+  );
+}
+
+/* ---------- Commande : panier, infos, suivi ---------- */
+
+type OrderFlow = ReturnType<typeof useOrderFlow>;
+
+const TRACK = ["new", "in_kitchen", "ready", "served"] as const;
+const TRACK_HINT: Record<string, string> = {
+  new: "Votre commande est bien arrivée en cuisine.",
+  in_kitchen: "La cuisine prépare votre commande.",
+  ready: "C'est prêt ! Bon appétit.",
+  served: "Servie. Merci et à bientôt !",
+  paid: "Payée. Merci et à bientôt !",
+  cancelled: "Cette commande a été annulée.",
+};
+
+function OrderLine({
+  l,
+  img,
+  onQty,
+}: {
+  l: { menu_item_id: string; name: string; price: number; qty: number };
+  img: string | null;
+  onQty: (q: number) => void;
+}) {
+  return (
+    <motion.li
+      layout
+      className="ff-oline"
+      initial={{ opacity: 0, x: -40 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 60, height: 0, marginBottom: 0 }}
+      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+    >
+      <span className="ff-oline-pic">
+        <FoodPic path={img} alt={l.name} />
+      </span>
+      <div className="ff-oline-info">
+        <b>{l.name}</b>
+        <small>{fcfa(l.price)}</small>
+        <div className="ff-qty ff-qty-sm">
+          <button aria-label="Moins" onClick={() => onQty(l.qty - 1)}>
+            <Minus size={14} />
+          </button>
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.b key={l.qty} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} transition={{ duration: 0.18 }}>
+              {l.qty}
+            </motion.b>
+          </AnimatePresence>
+          <button aria-label="Plus" onClick={() => onQty(l.qty + 1)}>
+            <Plus size={14} />
+          </button>
+        </div>
+      </div>
+      <div className="ff-oline-end">
+        <strong>{fcfa(l.price * l.qty)}</strong>
+        <button className="ff-trash" aria-label={`Retirer ${l.name}`} onClick={() => onQty(0)}>
+          <Trash2 size={16} />
+        </button>
+      </div>
+    </motion.li>
+  );
+}
+
+function FastfoodOrder({
+  o,
+  restaurant,
+  tableNumber,
+  onClose,
+}: {
+  o: OrderFlow;
+  restaurant: TemplateProps["restaurant"];
+  tableNumber: string | null;
+  onClose: () => void;
+}) {
+  const reduced = useReducedMotion();
+  const [step, setStep] = useState<0 | 1>(0);
+  const phase: 0 | 1 | 2 = o.done ? 2 : step;
+  const imgOf = (id: string) => o.available.find((m) => m.id === id)?.image_url ?? null;
+  const upsell = useMemo(() => o.available.filter((m) => !((o.items[m.id] ?? 0) > 0)).slice(0, 6), [o.available, o.items]);
+  const delivery = o.canDeliver && o.mode === "livraison" && !tableNumber;
+  const sur = !tableNumber && !delivery;
+  const idx = TRACK.indexOf(o.orderStatus as (typeof TRACK)[number]);
+  const cancelled = o.orderStatus === "cancelled";
+  const now = useMemo(
+    () => new Date().toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
+    [],
+  );
+
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => e.key === "Escape" && !o.busy && onClose();
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [o.busy, onClose]);
+
+  const clearAll = () => {
+    Object.keys(o.items).forEach((id) => o.setQty(id, 0));
+    o.reset();
+    setStep(0);
+  };
+
+  const steps = ["Panier", "Vos infos", "Suivi"];
+  const StatusIcon = STATUS_ICONS[o.orderStatus] ?? Receipt;
+
+  return (
+    <motion.div
+      className="ff-order"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Ma commande"
+      data-lenis-prevent
+      initial={{ y: "100%" }}
+      animate={{ y: 0 }}
+      exit={{ y: "100%" }}
+      transition={{ duration: reduced ? 0.01 : 0.65, ease: [0.76, 0, 0.24, 1] }}
+    >
+      <div className="ff-order-scroll">
+        <header className="ff-order-top">
+          <button className="ff-dish-close ff-order-close" onClick={() => !o.busy && onClose()}>
+            <X size={18} /> Fermer
+          </button>
+          <ol className="ff-osteps" aria-label="Étapes">
+            {steps.map((s, k) => (
+              <li key={s} className={k === phase ? "on" : k < phase ? "done" : ""}>
+                <span>{k < phase ? <Check size={14} /> : k + 1}</span>
+                {s}
+              </li>
+            ))}
+          </ol>
+        </header>
+
+        <div className="ff-order-grid">
+          <div className="ff-order-main">
+            <AnimatePresence mode="wait" initial={false}>
+              {phase === 0 && (
+                <motion.div key="p0" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.4 }}>
+                  <p className="ff-eyebrow">Étape 1</p>
+                  <h2 className="ff-order-h">
+                    Votre <em className="ff-yellow">plateau</em>
+                  </h2>
+                  {o.lines.length === 0 ? (
+                    <div className="ff-empty-box">
+                      <motion.span animate={reduced ? undefined : { y: [0, -10, 0], rotate: [0, -6, 6, 0] }} transition={{ duration: 3, repeat: Infinity }}>
+                        <Sandwich size={56} />
+                      </motion.span>
+                      <p>Votre plateau est vide pour l'instant.</p>
+                      <a className="ff-btn ff-btn-red" href={viewHref("menu")} onClick={onClose}>
+                        Voir la carte <ArrowRight size={16} />
+                      </a>
+                    </div>
+                  ) : (
+                    <ul className="ff-olines">
+                      <AnimatePresence initial={false} mode="popLayout">
+                        {o.lines.map((l) => (
+                          <OrderLine key={l.menu_item_id} l={l} img={imgOf(l.menu_item_id)} onQty={(q) => o.setQty(l.menu_item_id, q)} />
+                        ))}
+                      </AnimatePresence>
+                    </ul>
+                  )}
+                  {upsell.length > 0 && (
+                    <div className="ff-upsell">
+                      <h3>{o.lines.length ? "Complétez votre plateau" : "Nos plats du moment"}</h3>
+                      <div className="ff-upsell-rail">
+                        {upsell.map((m) => (
+                          <button key={m.id} className="ff-up" onClick={() => o.setQty(m.id, (o.items[m.id] ?? 0) + 1)}>
+                            <span className="ff-up-pic">
+                              <FoodPic path={m.image_url} alt={m.name} />
+                            </span>
+                            <b>{m.name}</b>
+                            <small>{fcfa(Number(m.price))}</small>
+                            <span className="ff-up-add">
+                              <Plus size={16} strokeWidth={3} />
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+
+              {phase === 1 && (
+                <motion.div key="p1" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: 0.4 }}>
+                  <p className="ff-eyebrow">Étape 2</p>
+                  <h2 className="ff-order-h">
+                    Comment <em className="ff-yellow">vous servir</em> ?
+                  </h2>
+
+                  {tableNumber ? (
+                    <div className="ff-modecard on">
+                      <UtensilsCrossed size={26} />
+                      <b>À votre table</b>
+                      <small>Table {tableNumber}, on vous apporte tout.</small>
+                    </div>
+                  ) : (
+                    <div className={`ff-modes${o.canDeliver ? "" : " one"}`}>
+                      <button type="button" className={`ff-modecard${o.mode === "sur_place" || !o.canDeliver ? " on" : ""}`} onClick={() => o.setMode("sur_place")}>
+                        <UtensilsCrossed size={26} />
+                        <b>Sur place</b>
+                        <small>Servi à votre table</small>
+                      </button>
+                      {o.canDeliver && (
+                        <button type="button" className={`ff-modecard${o.mode === "livraison" ? " on" : ""}`} onClick={() => o.setMode("livraison")}>
+                          <Truck size={26} />
+                          <b>Livraison</b>
+                          <small>Chez vous</small>
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="ff-fields">
+                    {sur && (
+                      <label className="ff-field">
+                        <span>Numéro de table *</span>
+                        <input value={o.tableInput} onChange={(e) => o.setTableInput(e.target.value.slice(0, 20))} placeholder="Ex : 4, Terrasse 2" />
+                      </label>
+                    )}
+                    <label className="ff-field">
+                      <span>Votre nom</span>
+                      <input value={o.customer.name} onChange={(e) => o.setCustomer({ ...o.customer, name: e.target.value.slice(0, 80) })} placeholder="Optionnel" autoComplete="name" />
+                    </label>
+                    <label className="ff-field">
+                      <span>Téléphone *</span>
+                      <input value={o.customer.phone} onChange={(e) => o.setCustomer({ ...o.customer, phone: e.target.value.slice(0, 20) })} placeholder="Pour vous joindre" inputMode="tel" autoComplete="tel" />
+                    </label>
+                    {delivery && (
+                      <>
+                        <label className="ff-field ff-field-wide">
+                          <span>Adresse de livraison *</span>
+                          <input value={o.customer.address} onChange={(e) => o.setCustomer({ ...o.customer, address: e.target.value.slice(0, 200) })} placeholder="Quartier, rue, repère" autoComplete="street-address" />
+                        </label>
+                        <button type="button" className={`ff-geo${o.geoStatus === "done" ? " on" : ""}`} onClick={o.detectLocation} disabled={o.geoStatus === "loading"}>
+                          <Navigation size={16} />
+                          {o.geoStatus === "loading" ? "Détection en cours…" : o.geoStatus === "done" ? "Position précise partagée" : "Partager ma position exacte (recommandé)"}
+                        </button>
+                      </>
+                    )}
+                    <label className="ff-field ff-field-wide">
+                      <span>Notes pour la cuisine</span>
+                      <textarea rows={2} value={o.customer.notes} onChange={(e) => o.setCustomer({ ...o.customer, notes: e.target.value.slice(0, 500) })} placeholder="Allergies, sans oignon, cuisson…" />
+                    </label>
+                  </div>
+                </motion.div>
+              )}
+
+              {phase === 2 && (
+                <motion.div key="p2" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+                  <p className="ff-eyebrow">Étape 3</p>
+                  <h2 className="ff-order-h">
+                    Suivi <em className="ff-yellow">en direct</em>
+                  </h2>
+
+                  <div className="ff-track-hero">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span
+                        key={o.orderStatus}
+                        className={`ff-track-ic${cancelled ? " bad" : ""}`}
+                        initial={{ scale: 0, rotate: -40 }}
+                        animate={{ scale: 1, rotate: 0 }}
+                        exit={{ scale: 0, rotate: 40 }}
+                        transition={{ type: "spring", stiffness: 260, damping: 16 }}
+                      >
+                        <StatusIcon size={46} strokeWidth={1.6} />
+                      </motion.span>
+                    </AnimatePresence>
+                    <div>
+                      <b>{STATUS_LABELS[o.orderStatus] ?? "Reçue"}</b>
+                      <p>{TRACK_HINT[o.orderStatus] ?? ""}</p>
+                    </div>
+                  </div>
+
+                  {!cancelled && (
+                    <ol className="ff-track">
+                      <span className="ff-track-line" aria-hidden>
+                        <motion.i initial={false} animate={{ scaleX: Math.max(0, idx) / (TRACK.length - 1) }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }} />
+                      </span>
+                      {TRACK.map((s, k) => {
+                        const Ic = STATUS_ICONS[s] ?? Receipt;
+                        return (
+                          <li key={s} className={k < idx ? "done" : k === idx ? "now" : ""}>
+                            <span>
+                              <Ic size={20} />
+                            </span>
+                            <small>{STATUS_LABELS[s]}</small>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+
+                  {o.statusHistory.length > 0 && (
+                    <ul className="ff-hist">
+                      {o.statusHistory.map((h, k) => (
+                        <li key={k}>
+                          <span>{STATUS_LABELS[h.status] ?? h.status}</span>
+                          <small>{h.time.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</small>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {o.paymentInfo && o.paymentInfo.status !== "confirmed" && (
+                    <div className="ff-pay">
+                      {o.paymentInfo.status === "pending" ? (
+                        <>
+                          <b>Paiement à effectuer</b>
+                          <p>
+                            Payez <strong>{Number(o.paymentInfo.amount).toLocaleString("fr-FR")} FCFA</strong> via{" "}
+                            <strong>
+                              {o.paymentInfo.method === "orange_money" ? "Orange Money" : o.paymentInfo.method === "moov_money" ? "Moov Money" : "Wave"}
+                            </strong>
+                            . Indiquez cette référence dans le libellé : <code>{o.paymentInfo.code}</code>
+                          </p>
+                          <button className="ff-btn ff-btn-yellow" onClick={o.claimPayment} disabled={o.claimingPayment}>
+                            {o.claimingPayment ? "…" : "J'ai payé"}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <b>En attente de validation</b>
+                          <p>Le restaurant vérifie votre paiement, ça ne devrait pas tarder.</p>
+                        </>
+                      )}
+                    </div>
+                  )}
+                  {o.paymentInfo?.status === "confirmed" && (
+                    <div className="ff-pay ok">
+                      <CheckCircle2 size={18} /> <b>Paiement confirmé</b>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <aside className="ff-ticket">
+            <div className="ff-ticket-in">
+              <p className="ff-ticket-brand">{restaurant.name}</p>
+              <small className="ff-ticket-date">{now}{tableNumber ? ` · Table ${tableNumber}` : ""}</small>
+              <ul className="ff-ticket-lines">
+                {o.lines.length === 0 && <li className="mut">Aucun article</li>}
+                {o.lines.map((l) => (
+                  <li key={l.menu_item_id}>
+                    <span>
+                      {l.qty} × {l.name}
+                    </span>
+                    <b>{fcfa(l.price * l.qty)}</b>
+                  </li>
+                ))}
+              </ul>
+              <div className="ff-ticket-total">
+                <span>Total</span>
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.strong key={o.total} initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={{ duration: 0.22 }}>
+                    {fcfa(o.total)}
+                  </motion.strong>
+                </AnimatePresence>
+              </div>
+              {phase === 0 && (
+                <button className="ff-btn ff-btn-red ff-btn-lg ff-ticket-cta" disabled={o.lines.length === 0} onClick={() => setStep(1)}>
+                  Continuer <ArrowRight size={18} />
+                </button>
+              )}
+              {phase === 1 && (
+                <>
+                  <button className="ff-btn ff-btn-red ff-btn-lg ff-ticket-cta" disabled={o.busy || o.lines.length === 0} onClick={o.submit}>
+                    {o.busy ? "Envoi…" : "Envoyer à la cuisine"}
+                  </button>
+                  <button className="ff-ticket-back" onClick={() => setStep(0)} disabled={o.busy}>
+                    <ChevronLeft size={16} /> Modifier mon plateau
+                  </button>
+                </>
+              )}
+              {phase === 2 && (
+                <button className="ff-btn ff-btn-line ff-ticket-cta" onClick={clearAll}>
+                  Nouvelle commande
+                </button>
+              )}
+              <p className="ff-ticket-note">Vous paierez comme convenu avec le restaurant.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function CartPill({
+  count,
+  total,
+  tracking,
+  status,
+  onOpen,
+}: {
+  count: number;
+  total: number;
+  tracking: boolean;
+  status: string;
+  onOpen: () => void;
+}) {
+  const show = count > 0 || tracking;
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.button
+          key="pill"
+          className="ff-pill-cart"
+          onClick={onOpen}
+          initial={{ y: 80, opacity: 0, scale: 0.8 }}
+          animate={{ y: 0, opacity: 1, scale: 1 }}
+          exit={{ y: 80, opacity: 0, scale: 0.8 }}
+          transition={{ type: "spring", stiffness: 320, damping: 24 }}
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.95 }}
+        >
+          {tracking ? (
+            <>
+              <Receipt size={18} /> Ma commande · {STATUS_LABELS[status] ?? "Reçue"}
+            </>
+          ) : (
+            <>
+              <ShoppingBag size={18} />
+              <motion.b key={count} initial={{ scale: 1.6 }} animate={{ scale: 1 }} className="ff-pill-n">
+                {count}
+              </motion.b>
+              Voir mon panier · {fcfa(total)}
+            </>
+          )}
+        </motion.button>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -1007,139 +2212,31 @@ function palette(light: boolean): Palette {
   };
 }
 
-export function TplMotionFastfood(props: TemplateProps) {
-  return (
-    <SmoothScroll>
-      <FastfoodInner {...props} />
-    </SmoothScroll>
-  );
-}
-
-const SECTION_BY_VIEW: Record<string, string> = {
-  menu: "#menu",
-  experience: "#apropos",
-  avis: "#avis",
-  reservation: "#reservation",
-};
-
-function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: TemplateProps) {
-  const reduced = useReducedMotion();
-  const scroller = useSmoothScrollApi();
-  const cart = useCart();
-  const [light, setLight] = useState(false);
-  const [solid, setSolid] = useState(false);
-  const [mob, setMob] = useState(false);
-  const [active, setActive] = useState("accueil");
-  const [openDish, setOpenDish] = useState<{ dish: PublicMenuItem; pt: Pt } | null>(null);
-  const [poppedId, setPoppedId] = useState<string | null>(null);
-  const [video, setVideo] = useState(false);
-
-  const pal = useMemo(() => palette(light), [light]);
-
-  const rating = avgRating(reviews);
-  const available = menu.filter((m) => m.available);
-  const whatsapp = restaurant.whatsapp?.replace(/\D/g, "") ?? "";
-  const waHref = whatsapp
-    ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Bonjour ${restaurant.name}, je souhaite commander ou réserver.`)}`
-    : null;
-  const social = restaurant.social_links;
-
-  const theme: Theme = {
-    bg: light ? "#ffffff" : "#1a1a1a",
-    surface: light ? "#ffffff" : "#1a1a1a",
-    surfaceAlt: light ? "#fff0d2" : "#242424",
-    text: light ? "#1b1208" : "#ffffff",
-    textMuted: light ? "#6c6253" : "#bdbdbd",
-    accent: pal["--ff-red"],
-    accentInk: pal["--ff-red-ink"],
-    border: light ? "rgba(27,18,8,0.16)" : "rgba(255,255,255,0.16)",
-    radius: "14px",
-  };
-
-  useEffect(() => {
-    try {
-      if (localStorage.getItem("ff-theme") === "light") setLight(true);
-    } catch {
-      /* stockage indisponible : on garde le thème sombre */
-    }
-  }, []);
-  const toggleTheme = () =>
-    setLight((l) => {
-      try {
-        localStorage.setItem("ff-theme", l ? "dark" : "light");
-      } catch {
-        /* ignoré */
-      }
-      return !l;
-    });
-
-  useEffect(() => {
-    const on = () => setSolid(window.scrollY > 40);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, []);
-
-  useEffect(() => {
-    const ids = ["accueil", "apropos", "menu", "avis", "reservation"];
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    ids.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) io.observe(el);
-    });
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const target = view ? SECTION_BY_VIEW[view] : null;
-    if (!target) return;
-    const t = setTimeout(() => scroller.scrollTo(target, -70), 1500);
-    return () => clearTimeout(t);
-  }, [view, scroller]);
-
-  const go = (id: string) => {
-    setMob(false);
-    scroller.scrollTo(id, id === "#accueil" ? 0 : -70);
-  };
-
-  const onAdd = (d: PublicMenuItem) => {
-    if (!cart) {
-      setOpenDish({ dish: d, pt: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
-      return;
-    }
-    cart.addItem(d.id);
-    setPoppedId(d.id);
-    setTimeout(() => setPoppedId((p) => (p === d.id ? null : p)), 900);
-  };
-
-  // Titre du hero
-  const rawTitle = restaurant.hero_title?.trim();
-  // Un titre long casserait la composition : on ne le garde que s'il est court.
-  const custom = rawTitle && rawTitle.length <= 26 && rawTitle.split(/\s+/).length <= 4 ? rawTitle : "";
-  const words = custom ? custom.split(/\s+/) : [];
-  const head = custom ? words.slice(0, -1).join(" ") : "Le Goût du";
-  const cuisineWord = restaurant.cuisine?.trim() || "";
-  const hl = custom ? words[words.length - 1] : cuisineWord && cuisineWord.length <= 16 ? cuisineWord : "Fast-Food";
-  const tail = custom ? "" : "à chaque bouchée";
-  const sub =
-    restaurant.hero_subtitle?.trim() ||
-    restaurant.description ||
-    "Burgers, grillades, snacks et bien plus... Dans une ambiance moderne et conviviale.";
-  const about =
-    restaurant.about_text?.trim() ||
-    "Nous vous offrons bien plus qu'un repas : une cuisine gourmande dans une ambiance moderne, chaleureuse et conviviale.";
-
-  const slides = useHeroSlides(reduced);
-  const wall: WallPhoto[] = [
-    ...gallery.slice(0, 9).map((g, k) => ({ src: g.image_url, alt: `Photo ${k + 1} de ${restaurant.name}` })),
-    ...["plat", "mangeur", "gros-plan", "boisson", "salle", "chef"].map((n) => ({ src: null, fallback: `${IMG}/${n}.webp`, alt: "Ambiance et plats" })),
-  ].slice(0, 9);
-  const mixes = Array.from(new Set(available.map((m) => m.category.toUpperCase()))).slice(0, 5);
-  const ticker = mixes.length ? mixes : ["BURGERS", "GRILLADES", "FRITES", "BOISSONS"];
-
+function HomeTop({
+  reduced,
+  slides,
+  head,
+  hl,
+  tail,
+  sub,
+  about,
+  videos,
+  onVideo,
+  reviews,
+  rating,
+}: {
+  reduced: boolean;
+  slides: ReturnType<typeof useHeroSlides>;
+  head: string;
+  hl: string;
+  tail: string;
+  sub: string;
+  about: string;
+  videos: { id: string; image_url: string }[];
+  onVideo: () => void;
+  reviews: TemplateProps["reviews"];
+  rating: number | null;
+}) {
   const depth = useMouseDepth(1);
   const bx = useTransform(depth.x, (n) => n * -16);
   const by = useTransform(depth.y, (n) => n * -10);
@@ -1156,95 +2253,8 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
   const bigBurgerY = useTransform(aboutP, [0, 1], [reduced ? 0 : 60, reduced ? 0 : -60]);
   const bigBurgerR = useTransform(aboutP, [0, 1], [reduced ? 0 : -6, reduced ? 0 : 6]);
 
-  const cssVars = { ...pal, "--ff-head": "'Poppins'" } as CSSProperties;
-
-  const navItems: [string, string, string][] = [
-    ["accueil", "#accueil", "Accueil"],
-    ["apropos", "#apropos", "À propos"],
-    ["menu", "#menu", "Menu"],
-    ["reservation", "#reservation", "Réservation"],
-  ];
-
   return (
-    <div className="ff" style={cssVars} data-theme={light ? "light" : "dark"}>
-      <link rel="stylesheet" href={FONTS} />
-      <style>{CSS}</style>
-
-      <IntroCurtain name={restaurant.name} bg={pal["--ff-red"]} ink={pal["--ff-red-ink"]} accent={pal["--ff-yellow"]} />
-      <ScrollProgress color={pal["--ff-yellow"]} />
-
-      {/* Navigation */}
-      <header className={`ff-nav${solid ? " solid" : ""}`}>
-        <button className="ff-logo" onClick={() => go("#accueil")} aria-label={restaurant.name}>
-          {restaurant.logo_url ? (
-            <StorageImage path={restaurant.logo_url} alt={restaurant.name} className="ff-logo-img" />
-          ) : (
-            <span className="ff-logo-mark">
-              <Sandwich size={22} />
-            </span>
-          )}
-          <span className="ff-logo-name">{restaurant.name}</span>
-        </button>
-        <nav className="ff-links" aria-label="Navigation principale">
-          {navItems.map(([id, href, label]) => (
-            <button key={id} className={active === id ? "on" : ""} onClick={() => go(href)}>
-              {label}
-              {active === id && <motion.i layoutId="ff-nav-ul" className="ff-ul" />}
-            </button>
-          ))}
-        </nav>
-        <div className="ff-nav-cta">
-          <button className="ff-icon-btn" onClick={toggleTheme} aria-label={light ? "Thème sombre" : "Thème clair"}>
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={light ? "sun" : "moon"}
-                initial={{ rotate: -90, scale: 0, opacity: 0 }}
-                animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                exit={{ rotate: 90, scale: 0, opacity: 0 }}
-                transition={{ duration: 0.25 }}
-                style={{ display: "grid" }}
-              >
-                {light ? <Sun size={18} /> : <Moon size={18} />}
-              </motion.span>
-            </AnimatePresence>
-          </button>
-          <Magnetic strength={0.2}>
-            <button className="ff-btn ff-btn-red ff-btn-sm" onClick={() => go("#reservation")}>
-              <CalendarDays size={16} /> <span className="ff-hide-s">Réserver une table</span>
-              <span className="ff-show-s">Réserver</span>
-            </button>
-          </Magnetic>
-          <button className="ff-icon-btn ff-burger-btn" aria-label="Menu" onClick={() => setMob((s) => !s)}>
-            {mob ? <X size={20} /> : <MenuIcon size={20} />}
-          </button>
-        </div>
-      </header>
-
-      <AnimatePresence>
-        {mob && (
-          <motion.div
-            className="ff-mobnav"
-            initial={{ clipPath: "circle(0% at 90% 4%)" }}
-            animate={{ clipPath: "circle(150% at 90% 4%)" }}
-            exit={{ clipPath: "circle(0% at 90% 4%)" }}
-            transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }}
-          >
-            {navItems.map(([id, href, label], i) => (
-              <motion.button
-                key={id}
-                onClick={() => go(href)}
-                initial={{ y: 40, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.2 + i * 0.07 }}
-              >
-                {label}
-              </motion.button>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <main>
+    <>
         {/* ===== Hero ===== */}
         <section id="accueil" ref={heroRef} className="ff-hero">
           <motion.div className="ff-hero-photo" style={{ y: imgY }}>
@@ -1309,24 +2319,24 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
             <Appear delay={1.8} y={18}>
               <div className="ff-cta">
                 <Magnetic>
-                  <button className="ff-btn ff-btn-red ff-btn-lg" onClick={() => go("#reservation")}>
+                  <a className="ff-btn ff-btn-red ff-btn-lg" href={viewHref("reservation")}>
                     <UtensilsCrossed size={18} /> Réserver maintenant <ArrowRight size={18} />
-                  </button>
+                  </a>
                 </Magnetic>
                 {videos && videos.length > 0 ? (
-                  <button className="ff-play" onClick={() => setVideo(true)}>
+                  <button className="ff-play" onClick={() => onVideo()}>
                     <span className="ff-play-dot">
                       <Play size={18} fill="currentColor" />
                     </span>
                     Voir la vidéo
                   </button>
                 ) : (
-                  <button className="ff-play" onClick={() => go("#menu")}>
+                  <a className="ff-play" href={viewHref("menu")}>
                     <span className="ff-play-dot">
                       <ArrowRight size={18} />
                     </span>
                     Voir la carte
-                  </button>
+                  </a>
                 )}
               </div>
             </Appear>
@@ -1423,9 +2433,9 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
               </ul>
               <Appear delay={0.5} y={16}>
                 <Magnetic strength={0.2}>
-                  <button className="ff-btn ff-btn-red" onClick={() => go("#plateau")}>
+                  <a className="ff-btn ff-btn-red" href={viewHref("experience")}>
                     Découvrir notre histoire <ArrowRight size={16} />
-                  </button>
+                  </a>
                 </Magnetic>
               </Appear>
             </div>
@@ -1435,10 +2445,261 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
           </motion.div>
         </section>
 
+    </>
+  );
+}
+
+export function TplMotionFastfood(props: TemplateProps) {
+  return (
+    <SmoothScroll>
+      <FastfoodInner {...props} />
+    </SmoothScroll>
+  );
+}
+
+function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view, table, canOrder }: TemplateProps) {
+  const reduced = useReducedMotion();
+  const scroller = useSmoothScrollApi();
+  const cart = useCart();
+  const [light, setLight] = useState(false);
+  const [solid, setSolid] = useState(false);
+  const [mob, setMob] = useState(false);
+  const current: ViewKey = (VIEW_KEYS as readonly string[]).includes(view ?? "") ? (view as ViewKey) : "accueil";
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const order = useOrderFlow({ restaurant, menu, tableNumber: table ?? null });
+  const canAdd = !!canOrder && !!cart;
+  const [wipe, setWipe] = useState(0);
+  const firstView = useRef(true);
+  const [openDish, setOpenDish] = useState<{ dish: PublicMenuItem; pt: Pt } | null>(null);
+  const [poppedId, setPoppedId] = useState<string | null>(null);
+  const [video, setVideo] = useState(false);
+
+  const pal = useMemo(() => palette(light), [light]);
+
+  const rating = avgRating(reviews);
+  const available = menu.filter((m) => m.available);
+  const whatsapp = restaurant.whatsapp?.replace(/\D/g, "") ?? "";
+  const waHref = whatsapp
+    ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Bonjour ${restaurant.name}, je souhaite commander ou réserver.`)}`
+    : null;
+  const social = restaurant.social_links;
+
+  const theme: Theme = {
+    bg: light ? "#ffffff" : "#1a1a1a",
+    surface: light ? "#ffffff" : "#1a1a1a",
+    surfaceAlt: light ? "#fff0d2" : "#242424",
+    text: light ? "#1b1208" : "#ffffff",
+    textMuted: light ? "#6c6253" : "#bdbdbd",
+    accent: pal["--ff-red"],
+    accentInk: pal["--ff-red-ink"],
+    border: light ? "rgba(27,18,8,0.16)" : "rgba(255,255,255,0.16)",
+    radius: "14px",
+  };
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("ff-theme") === "light") setLight(true);
+    } catch {
+      /* stockage indisponible : on garde le thème sombre */
+    }
+  }, []);
+  const toggleTheme = () =>
+    setLight((l) => {
+      try {
+        localStorage.setItem("ff-theme", l ? "dark" : "light");
+      } catch {
+        /* ignoré */
+      }
+      return !l;
+    });
+
+  useEffect(() => {
+    const on = () => setSolid(window.scrollY > 40);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+
+  useEffect(() => {
+    setMob(false);
+    if (firstView.current) {
+      firstView.current = false;
+      return;
+    }
+    setWipe((n) => n + 1);
+    const t = setTimeout(() => window.scrollTo(0, 0), 420);
+    return () => clearTimeout(t);
+  }, [current]);
+
+  /** Navigation vers une page, via un vrai lien (intercepté par le routeur). */
+  const visit = (k: ViewKey) => {
+    const a = document.createElement("a");
+    a.href = viewHref(k);
+    rootRef.current?.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  const go = (id: string) => {
+    setMob(false);
+    scroller.scrollTo(id, id === "#accueil" ? 0 : -70);
+  };
+  const stats = [
+    { n: available.length, label: "plats à la carte" },
+    { n: Array.from(new Set(available.map((m) => m.category))).length, label: "catégories" },
+    { n: reviews.length, label: "avis clients" },
+    { n: rating ?? 0, dec: 1, suffix: "/5", label: "note moyenne" },
+  ];
+
+  const onAdd = (d: PublicMenuItem) => {
+    if (!canAdd) {
+      setOpenDish({ dish: d, pt: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
+      return;
+    }
+    order.setQty(d.id, (order.items[d.id] ?? 0) + 1);
+    setPoppedId(d.id);
+    setTimeout(() => setPoppedId((p) => (p === d.id ? null : p)), 900);
+  };
+
+  // Titre du hero
+  const rawTitle = restaurant.hero_title?.trim();
+  // Un titre long casserait la composition : on ne le garde que s'il est court.
+  const custom = rawTitle && rawTitle.length <= 26 && rawTitle.split(/\s+/).length <= 4 ? rawTitle : "";
+  const words = custom ? custom.split(/\s+/) : [];
+  const head = custom ? words.slice(0, -1).join(" ") : "Le Goût du";
+  const cuisineWord = restaurant.cuisine?.trim() || "";
+  const hl = custom ? words[words.length - 1] : cuisineWord && cuisineWord.length <= 16 ? cuisineWord : "Fast-Food";
+  const tail = custom ? "" : "à chaque bouchée";
+  const sub =
+    restaurant.hero_subtitle?.trim() ||
+    restaurant.description ||
+    "Burgers, grillades, snacks et bien plus... Dans une ambiance moderne et conviviale.";
+  const about =
+    restaurant.about_text?.trim() ||
+    "Nous vous offrons bien plus qu'un repas : une cuisine gourmande dans une ambiance moderne, chaleureuse et conviviale.";
+
+  const slides = useHeroSlides(reduced);
+  const wall: WallPhoto[] = [
+    ...gallery.slice(0, 9).map((g, k) => ({ src: g.image_url, alt: `Photo ${k + 1} de ${restaurant.name}` })),
+    ...["plat", "mangeur", "gros-plan", "boisson", "salle", "chef"].map((n) => ({ src: null, fallback: `${IMG}/${n}.webp`, alt: "Ambiance et plats" })),
+  ].slice(0, 9);
+  const mixes = Array.from(new Set(available.map((m) => m.category.toUpperCase()))).slice(0, 5);
+  const ticker = mixes.length ? mixes : ["BURGERS", "GRILLADES", "FRITES", "BOISSONS"];
+
+  const cssVars = { ...pal, "--ff-head": "'Poppins'" } as CSSProperties;
+
+  return (
+    <div className="ff" ref={rootRef} style={cssVars} data-theme={light ? "light" : "dark"}>
+      <link rel="stylesheet" href={FONTS} />
+      <style>{CSS}</style>
+
+      <IntroCurtain name={restaurant.name} bg={pal["--ff-red"]} ink={pal["--ff-red-ink"]} accent={pal["--ff-yellow"]} />
+      <ScrollProgress color={pal["--ff-yellow"]} />
+
+      {/* Navigation */}
+      <header className={`ff-nav${solid ? " solid" : ""}`}>
+        <a className="ff-logo" href={viewHref("accueil")} aria-label={restaurant.name}>
+          {restaurant.logo_url ? (
+            <StorageImage path={restaurant.logo_url} alt={restaurant.name} className="ff-logo-img" />
+          ) : (
+            <span className="ff-logo-mark">
+              <Sandwich size={22} />
+            </span>
+          )}
+          <span className="ff-logo-name">{restaurant.name}</span>
+        </a>
+        <nav className="ff-links" aria-label="Navigation principale">
+          {NAV_LINKS.map((l) => (
+            <a key={l.k} href={viewHref(l.k)} className={current === l.k ? "on" : ""}>
+              {l.label}
+              {current === l.k && <motion.i layoutId="ff-nav-ul" className="ff-ul" />}
+            </a>
+          ))}
+        </nav>
+        <div className="ff-nav-cta">
+          <button className="ff-icon-btn" onClick={toggleTheme} aria-label={light ? "Thème sombre" : "Thème clair"}>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={light ? "sun" : "moon"}
+                initial={{ rotate: -90, scale: 0, opacity: 0 }}
+                animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                exit={{ rotate: 90, scale: 0, opacity: 0 }}
+                transition={{ duration: 0.25 }}
+                style={{ display: "grid" }}
+              >
+                {light ? <Sun size={18} /> : <Moon size={18} />}
+              </motion.span>
+            </AnimatePresence>
+          </button>
+          {canAdd && (
+            <button className="ff-icon-btn ff-cart-btn" onClick={() => order.setOpen(true)} aria-label="Ouvrir mon panier">
+              <ShoppingBag size={18} />
+              {order.count > 0 && (
+                <motion.b key={order.count} className="ff-badge" initial={{ scale: 1.7 }} animate={{ scale: 1 }}>
+                  {order.count}
+                </motion.b>
+              )}
+            </button>
+          )}
+          <Magnetic strength={0.2}>
+            <a className="ff-btn ff-btn-red ff-btn-sm" href={viewHref("reservation")}>
+              <CalendarDays size={16} /> <span className="ff-hide-s">Réserver une table</span>
+              <span className="ff-show-s">Réserver</span>
+            </a>
+          </Magnetic>
+          <button className="ff-icon-btn ff-burger-btn" aria-label="Menu" onClick={() => setMob((s) => !s)}>
+            {mob ? <X size={20} /> : <MenuIcon size={20} />}
+          </button>
+        </div>
+      </header>
+
+      <AnimatePresence>
+        {mob && (
+          <motion.div
+            className="ff-mobnav"
+            initial={{ clipPath: "circle(0% at 90% 4%)" }}
+            animate={{ clipPath: "circle(150% at 90% 4%)" }}
+            exit={{ clipPath: "circle(0% at 90% 4%)" }}
+            transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }}
+          >
+            {[...NAV_LINKS, { k: "reservation" as ViewKey, label: "Réservation" }].map((l, i) => (
+              <motion.a
+                key={l.k}
+                href={viewHref(l.k)}
+                className={current === l.k ? "on" : ""}
+                initial={{ y: 40, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.2 + i * 0.07 }}
+              >
+                {l.label}
+              </motion.a>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <main>
+        <motion.div key={current} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: current === "accueil" ? 0 : 0.35 }}>
+          {current === "accueil" && (
+            <>
+        <HomeTop
+          reduced={reduced}
+          slides={slides}
+          head={head}
+          hl={hl}
+          tail={tail}
+          sub={sub}
+          about={about}
+          videos={videos ?? []}
+          onVideo={() => setVideo(true)}
+          reviews={reviews}
+          rating={rating}
+        />
+
         <Marquee items={ticker} className="ff-ticker" speed={26} />
 
         {/* ===== Burger au scroll ===== */}
-        <TrayBuilder reduced={reduced} onMenu={() => go("#menu")} />
+        <TrayBuilder reduced={reduced} onMenu={() => visit("menu")} />
 
         {/* ===== Carte ===== */}
         <MenuSection
@@ -1446,6 +2707,7 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
           onOpen={(d, pt) => setOpenDish({ dish: d, pt })}
           onAdd={onAdd}
           poppedId={poppedId}
+          canAdd={canAdd}
         />
 
         {/* ===== Galerie ===== */}
@@ -1468,51 +2730,32 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
               <ReviewForm restaurantId={restaurant.id} theme={theme} />
             </div>
           </Appear>
+          <div className="ff-more">
+            <a className="ff-btn ff-btn-line" href={viewHref("avis")}>
+              Tous les avis <ArrowRight size={16} />
+            </a>
+          </div>
         </section>
 
+        {/* ===== Localisation ===== */}
+        <LocationBlock restaurant={restaurant} waHref={waHref} />
+
         {/* ===== Réservation ===== */}
-        <section id="reservation" className="ff-resa">
-          <div className="ff-resa-bg" aria-hidden>
-            <FoodPic path={null} alt="" fallback={`${IMG}/salle.webp`} />
-            <div className="ff-resa-shade" />
-          </div>
-          <div className="ff-resa-in">
-            <div>
-              <Tag icon={<CalendarDays size={14} />}>Réservation</Tag>
-              <h2 className="ff-h2">
-                <Line>Réservez votre table</Line>
-                <Line delay={0.1}>
-                  en <em className="ff-yellow">quelques clics</em>
-                  <b className="ff-red"> !</b>
-                </Line>
-              </h2>
-              <Appear delay={0.15} y={20}>
-                <p className="ff-p">
-                  Profitez d'un service rapide et d'une ambiance unique pour vos repas en famille, entre amis ou en équipe.
-                </p>
-              </Appear>
-              {waHref && (
-                <Appear delay={0.25} y={20}>
-                  <Magnetic strength={0.2}>
-                    <a className="ff-btn ff-btn-yellow" href={waHref} target="_blank" rel="noopener noreferrer">
-                      <MessageCircle size={18} /> Réserver sur WhatsApp <ArrowRight size={16} />
-                    </a>
-                  </Magnetic>
-                </Appear>
-              )}
-            </div>
-            <Appear delay={0.1} y={40}>
-              <div className="ff-glass ff-glass-form">
-                <AdvancedReservationForm
-                  restaurantId={restaurant.id}
-                  restaurantName={restaurant.name}
-                  theme={theme}
-                  waLink={waHref}
-                />
-              </div>
-            </Appear>
-          </div>
-        </section>
+        <ResaSection restaurant={restaurant} theme={theme} waHref={waHref} />
+            </>
+          )}
+          {current === "menu" && <MenuPage menu={menu} onOpen={(d, pt) => setOpenDish({ dish: d, pt })} onAdd={onAdd} poppedId={poppedId} canAdd={canAdd} />}
+          {current === "experience" && <StoryPage restaurant={restaurant} about={about} stats={stats} reduced={reduced} onMenu={() => visit("menu")} />}
+          {current === "galerie" && <GalleryPage photos={wall} videos={videos ?? []} reduced={reduced} />}
+          {current === "avis" && <ReviewsPage restaurant={restaurant} reviews={reviews} theme={theme} light={light} />}
+          {current === "localisation" && (
+            <>
+              <PageHero crumb="Localisation" eyebrow="Où nous trouver" icon={<MapPin size={14} />} title="Venez nous" em="rendre visite" sub={`${restaurant.address ? restaurant.address + ", " : ""}${restaurant.city}`} photo={`${IMG}/salle.webp`} />
+              <LocationBlock restaurant={restaurant} waHref={waHref} full />
+            </>
+          )}
+          {current === "reservation" && <ReservationPage restaurant={restaurant} theme={theme} waHref={waHref} />}
+        </motion.div>
       </main>
 
       {/* ===== Footer ===== */}
@@ -1542,10 +2785,10 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
             )}
           </div>
           <nav className="ff-flinks" aria-label="Liens du pied de page">
-            {navItems.map(([id, href, label]) => (
-              <button key={id} onClick={() => go(href)}>
-                {label}
-              </button>
+            {[...NAV_LINKS, { k: "reservation" as ViewKey, label: "Réservation" }].map((l) => (
+              <a key={l.k} href={viewHref(l.k)}>
+                {l.label}
+              </a>
             ))}
             <a href={`tel:${restaurant.phone}`}>Contact</a>
           </nav>
@@ -1574,6 +2817,22 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
 
       <FloatingWhatsApp href={waHref} accent="#25d366" ink="#ffffff" />
 
+      {canAdd && !order.open && (
+        <CartPill count={order.count} total={order.total} tracking={!!order.lastOrderId && order.count === 0} status={order.orderStatus} onOpen={() => order.setOpen(true)} />
+      )}
+      <AnimatePresence>
+        {canAdd && order.open && <FastfoodOrder key="order" o={order} restaurant={restaurant} tableNumber={table ?? null} onClose={() => order.setOpen(false)} />}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {wipe > 0 && (
+          <motion.div key={wipe} aria-hidden className="ff-wipe-wrap" initial={false} animate={{}} exit={{}}>
+            <motion.div className="ff-wipe ff-wipe2" initial={{ y: "100%" }} animate={{ y: ["100%", "0%", "-100%"] }} transition={{ duration: 0.95, times: [0, 0.45, 1], ease: [0.76, 0, 0.24, 1] }} onAnimationComplete={() => setWipe(0)} />
+            <motion.div className="ff-wipe" initial={{ y: "100%" }} animate={{ y: ["100%", "0%", "-100%"] }} transition={{ duration: 0.95, delay: 0.08, times: [0, 0.45, 1], ease: [0.76, 0, 0.24, 1] }} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <AnimatePresence>
         {openDish && (
           <DishPage
@@ -1586,7 +2845,7 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view }: Tem
             onSwitch={(d) => setOpenDish({ dish: d, pt: openDish.pt })}
             onReserve={() => {
               setOpenDish(null);
-              setTimeout(() => go("#reservation"), 450);
+              setTimeout(() => visit("reservation"), 450);
             }}
           />
         )}
@@ -1899,4 +3158,239 @@ html:has(.ff), body:has(.ff) { overflow-x: clip !important; }
 .ff-rel-card .pic { display: block; aspect-ratio: 4 / 3; overflow: hidden; }
 .ff-rel-card b { padding: 10px 12px 0; font-size: .92rem; }
 .ff-rel-card small { padding: 2px 12px 12px; color: var(--ff-yellow); font-weight: 700; }
+
+/* ===== Navigation par pages ===== */
+.ff-links a { position: relative; font-size: .88rem; font-weight: 500; padding: 8px 0; color: color-mix(in srgb, var(--ff-text) 78%, transparent); transition: color .25s; }
+.ff-links a:hover, .ff-links a.on { color: var(--ff-text); }
+@media (min-width: 1100px) { .ff-links { gap: 24px; } }
+@media (min-width: 1300px) { .ff-links { gap: 32px; } }
+.ff-mobnav a { font-family: var(--ff-head), sans-serif; font-style: italic; font-weight: 800; font-size: clamp(1.7rem, 7vw, 2.4rem); text-align: left; padding: 6px 0; }
+.ff-mobnav a.on { color: var(--ff-yellow); }
+.ff-flinks a { color: var(--ff-muted); font-size: .9rem; transition: color .25s; }
+.ff-flinks a:hover { color: var(--ff-yellow); }
+.ff-cart-btn { position: relative; }
+.ff-badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--ff-yellow); color: #1a1100; font-size: .7rem; font-weight: 800; display: grid; place-items: center; }
+
+/* transition de page */
+.ff-wipe { position: fixed; inset: 0; z-index: 130; pointer-events: none; background: var(--ff-red); }
+.ff-wipe2 { background: var(--ff-yellow); z-index: 129; }
+
+/* ===== En-tête de page ===== */
+.ff-phero { position: relative; min-height: 56svh; display: grid; align-items: end; padding: 130px clamp(16px, 5vw, 64px) 56px; overflow: hidden; }
+.ff-phero-bg { position: absolute; inset: 0; }
+.ff-phero-bg img { width: 100%; height: 100%; object-fit: cover; object-position: 62% 40%; display: block; }
+.ff-phero-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(12,7,7,.92) 0%, rgba(12,7,7,.6) 55%, rgba(12,7,7,.25) 100%), linear-gradient(0deg, var(--ff-bg) 0%, transparent 30%); }
+.ff-phero-in { position: relative; z-index: 2; max-width: 1320px; width: 100%; margin: 0 auto; }
+.ff-crumb { display: flex; align-items: center; gap: 6px; font-size: .85rem; color: rgba(255,255,255,.75); margin-bottom: 16px; }
+.ff-crumb a:hover { color: var(--ff-yellow); }
+.ff-phero .ff-tag { margin-bottom: 4px; }
+.ff-phero-h { color: #fff; margin-top: 12px; font-size: clamp(2.2rem, 6.4vw, 4.6rem); }
+.ff-phero .ff-lead { color: rgba(255,255,255,.85); max-width: 52ch; margin-top: 16px; }
+
+/* ===== Page menu ===== */
+.ff-mpage { padding-top: 24px; }
+.ff-toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.ff-search { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 10px; padding: 0 18px; height: 50px; border-radius: 999px; border: 1px solid var(--ff-border); background: var(--ff-surface); transition: border-color .3s, box-shadow .3s; }
+.ff-search:focus-within { border-color: var(--ff-red); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ff-red) 22%, transparent); }
+.ff-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: inherit; font: inherit; font-size: .95rem; }
+.ff-search button { display: grid; opacity: .6; }
+.ff-sort { height: 50px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--ff-border); background: var(--ff-surface); color: inherit; font: inherit; font-size: .88rem; }
+.ff-pills-sticky { position: sticky; top: 66px; z-index: 20; margin: 8px 0 18px; padding: 10px 0; background: color-mix(in srgb, var(--ff-bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.ff-pills-sticky::-webkit-scrollbar { display: none; }
+.ff-pills-sticky button { flex: none; }
+.ff-pills small { margin-left: 7px; opacity: .65; font-size: .72rem; }
+.ff-cat-block { margin-top: 38px; }
+.ff-cat-title { display: flex; align-items: center; gap: 16px; font-family: var(--ff-head), sans-serif; font-style: italic; font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 800; margin: 0 0 18px; }
+.ff-cat-title i { flex: 1; height: 2px; background: linear-gradient(90deg, var(--ff-red), transparent); }
+.ff-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.ff-grid .ff-card-wrap { width: auto; }
+@media (max-width: 600px) { .ff-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } }
+.ff-empty-box { display: grid; justify-items: center; gap: 14px; text-align: center; padding: 56px 0; color: var(--ff-muted); }
+.ff-empty-box svg { color: var(--ff-yellow); }
+
+/* ===== Page histoire ===== */
+.ff-story-grid { display: grid; gap: 56px; align-items: center; }
+@media (min-width: 900px) { .ff-story-grid { grid-template-columns: 1fr 1fr; } }
+.ff-photos-story { min-height: 380px; }
+.ff-story-p { max-width: 56ch; margin-bottom: 28px; }
+.ff-stats { list-style: none; padding: 0; margin: 80px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.ff-stats li { padding: 26px 20px; border-radius: 20px; border: 1px solid var(--ff-border); background: var(--ff-surface); text-align: center; display: grid; gap: 4px; }
+.ff-stats b { font-family: var(--ff-head), sans-serif; font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; color: var(--ff-yellow); line-height: 1; }
+.ff-stats span { color: var(--ff-muted); font-size: .85rem; }
+.ff-values { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.ff-values li { padding: 28px; border-radius: 22px; border: 1px solid var(--ff-border); background: var(--ff-surface); }
+.ff-values h3 { font-size: 1.15rem; font-weight: 700; margin: 16px 0 6px; }
+.ff-values p { margin: 0; color: var(--ff-muted); line-height: 1.6; font-size: .92rem; }
+.ff-band { text-align: center; padding: clamp(60px, 10vw, 120px) clamp(16px, 5vw, 64px); background: linear-gradient(120deg, var(--ff-red), color-mix(in srgb, var(--ff-red) 60%, #000)); color: var(--ff-red-ink); }
+.ff-band .ff-h2 { color: inherit; }
+.ff-band-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 28px; }
+.ff-band .ff-btn-line { color: #fff; border-color: rgba(255,255,255,.6) !important; }
+
+/* ===== Galerie ===== */
+.ff-wall-fig { cursor: zoom-in; }
+.ff-more { display: flex; justify-content: center; margin-top: 56px; position: relative; z-index: 2; }
+.ff-lightbox { position: fixed; inset: 0; z-index: 140; background: rgba(0,0,0,.94); display: grid; place-items: center; padding: 20px; }
+.ff-lb-pic { width: min(92vw, 1100px); height: min(78vh, 760px); border-radius: 18px; overflow: hidden; cursor: grab; }
+.ff-lb-pic .ff-img { object-fit: contain; background: #000; }
+.ff-lb-arrow { position: absolute; top: 50%; width: 52px; height: 52px; margin-top: -26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); color: #fff; backdrop-filter: blur(8px); transition: background .25s, transform .25s; z-index: 2; }
+.ff-lb-arrow:hover { background: var(--ff-red); transform: scale(1.08); }
+.ff-lb-l { left: clamp(8px, 3vw, 36px); }
+.ff-lb-r { right: clamp(8px, 3vw, 36px); }
+.ff-lb-count { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); color: #fff; font-size: .85rem; letter-spacing: .1em; opacity: .8; }
+
+/* ===== Avis ===== */
+.ff-rgrid { display: grid; gap: 28px; align-items: start; }
+@media (min-width: 900px) { .ff-rgrid { grid-template-columns: 340px 1fr; gap: 44px; } .ff-score { position: sticky; top: 90px; } }
+.ff-score { padding: 30px; border-radius: 26px; border: 1px solid var(--ff-border); background: var(--ff-surface); display: grid; gap: 10px; justify-items: center; text-align: center; }
+.ff-score-n { font-family: var(--ff-head), sans-serif; font-size: 4.6rem; font-weight: 800; line-height: 1; color: var(--ff-yellow); }
+.ff-score-n small { font-size: 1.3rem; color: var(--ff-muted); margin-left: 4px; }
+.ff-stars-lg { justify-content: center; }
+.ff-score p { margin: 0; color: var(--ff-muted); font-size: .9rem; }
+.ff-dist { list-style: none; padding: 0; margin: 14px 0 0; width: 100%; display: grid; gap: 8px; }
+.ff-dist li { display: grid; grid-template-columns: 14px 14px 1fr 26px; align-items: center; gap: 8px; font-size: .82rem; }
+.ff-dist svg { color: var(--ff-yellow); }
+.ff-dist em { display: block; height: 8px; border-radius: 8px; background: var(--ff-border); overflow: hidden; }
+.ff-dist em i { display: block; height: 100%; background: linear-gradient(90deg, var(--ff-yellow), var(--ff-red)); transform-origin: 0 50%; border-radius: 8px; }
+.ff-dist small { color: var(--ff-muted); text-align: right; }
+.ff-glass-gap { margin-top: 28px; }
+
+/* ===== Localisation ===== */
+.ff-loc-grid { display: grid; gap: 28px; margin-top: 40px; align-items: stretch; }
+@media (min-width: 960px) { .ff-loc-grid { grid-template-columns: 1.25fr 1fr; gap: 44px; } }
+.ff-loc-full .ff-loc-grid { margin-top: 0; }
+.ff-map { position: relative; min-height: 380px; border-radius: 28px; overflow: hidden; border: 1px solid var(--ff-border); background: var(--ff-surface); box-shadow: 14px 14px 0 -2px color-mix(in srgb, var(--ff-yellow) 85%, transparent), 0 40px 80px -30px rgba(0,0,0,.6); }
+.ff-map iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; z-index: 1; }
+.ff[data-theme="dark"] .ff-map iframe { filter: invert(.92) hue-rotate(180deg) saturate(.8) contrast(.92); }
+.ff-radar { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ff-red); }
+.ff-radar i { position: absolute; width: 90px; height: 90px; border-radius: 50%; border: 2px solid var(--ff-red); opacity: 0; animation: ff-ping 3s ease-out infinite; }
+.ff-radar i:nth-child(2) { animation-delay: 1s; }
+.ff-radar i:nth-child(3) { animation-delay: 2s; }
+@keyframes ff-ping { 0% { transform: scale(.4); opacity: .8; } 100% { transform: scale(3.4); opacity: 0; } }
+.ff-map-card { position: absolute; z-index: 3; left: 16px; bottom: 16px; right: 16px; max-width: 360px; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: color-mix(in srgb, var(--ff-bg) 90%, transparent); backdrop-filter: blur(12px); border: 1px solid var(--ff-border); box-shadow: 0 14px 34px rgba(0,0,0,.35); }
+.ff-map-card b { display: block; font-size: .95rem; }
+.ff-map-card small { color: var(--ff-muted); font-size: .8rem; }
+.ff-loc-info { display: grid; align-content: center; gap: 22px; }
+.ff-loc-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.ff-loc-cards li { display: flex; gap: 16px; align-items: flex-start; padding: 18px; border-radius: 20px; border: 1px solid var(--ff-border); background: var(--ff-surface); transition: transform .35s, border-color .35s; }
+.ff-loc-cards li:hover { transform: translateX(6px); border-color: var(--ff-red); }
+.ff-loc-ic { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--ff-red); color: var(--ff-red-ink); }
+.ff-loc-cards small { display: block; color: var(--ff-muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 3px; }
+.ff-loc-cards span, .ff-loc-cards a { font-weight: 600; font-size: .95rem; line-height: 1.45; }
+.ff-loc-cards a:hover { color: var(--ff-yellow); }
+.ff-copy { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0 0; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--ff-border); font-size: .76rem; color: var(--ff-muted); transition: color .25s, border-color .25s; }
+.ff-copy:hover { color: var(--ff-yellow); border-color: var(--ff-yellow); }
+.ff-loc-cards li > div > .ff-copy { display: flex; width: max-content; }
+.ff-loc-cta { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ===== Réservation ===== */
+.ff-resa-hours { display: inline-flex; align-items: center; gap: 8px; margin: 18px 0 0; color: var(--ff-yellow); font-weight: 600; font-size: .92rem; }
+.ff-steps-sec { padding-bottom: 20px; }
+.ff-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); counter-reset: s; }
+.ff-steps li { position: relative; padding: 26px; border-radius: 22px; border: 1px solid var(--ff-border); background: var(--ff-surface); display: grid; gap: 6px; justify-items: start; }
+.ff-steps .ff-step-n { position: absolute; top: 16px; right: 18px; font-family: var(--ff-head), sans-serif; font-size: 2.6rem; font-weight: 800; color: color-mix(in srgb, var(--ff-yellow) 40%, transparent); line-height: 1; }
+.ff-steps small { color: var(--ff-muted); line-height: 1.5; }
+
+/* ===== Commande ===== */
+.ff-order { position: fixed; inset: 0; z-index: 100; background: var(--ff-bg); color: var(--ff-text); }
+.ff-order::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 45% at 85% 0%, color-mix(in srgb, var(--ff-red) 26%, transparent), transparent 70%), radial-gradient(50% 40% at 0% 100%, color-mix(in srgb, var(--ff-yellow) 12%, transparent), transparent 70%); pointer-events: none; }
+.ff-order-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.ff-order-top { position: sticky; top: 0; z-index: 8; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: space-between; padding: 14px clamp(14px, 4vw, 48px); background: color-mix(in srgb, var(--ff-bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--ff-border); }
+.ff-order-close { position: static; margin: 0; }
+.ff-osteps { list-style: none; display: flex; gap: clamp(8px, 2vw, 22px); padding: 0; margin: 0; font-size: .82rem; font-weight: 600; color: var(--ff-muted); }
+.ff-osteps li { display: flex; align-items: center; gap: 8px; }
+.ff-osteps li span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--ff-border); font-size: .75rem; transition: background .3s, color .3s, border-color .3s; }
+.ff-osteps li.on { color: var(--ff-text); }
+.ff-osteps li.on span { background: var(--ff-red); color: var(--ff-red-ink); border-color: var(--ff-red); }
+.ff-osteps li.done span { background: var(--ff-yellow); color: #1a1100; border-color: var(--ff-yellow); }
+@media (max-width: 520px) { .ff-osteps li { font-size: 0; gap: 0; } }
+.ff-order-grid > * { min-width: 0; }
+.ff-order-grid { position: relative; max-width: 1180px; margin: 0 auto; padding: 28px clamp(14px, 4vw, 48px) 60px; display: grid; gap: 26px; align-items: start; }
+@media (min-width: 960px) { .ff-order-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 44px; } .ff-ticket { position: sticky; top: 84px; } }
+.ff-order-h { font-family: var(--ff-head), sans-serif; font-style: italic; font-weight: 800; font-size: clamp(1.8rem, 4.4vw, 2.8rem); margin: 8px 0 22px; line-height: 1.1; }
+.ff-olines { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.ff-oline { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 20px; border: 1px solid var(--ff-border); background: var(--ff-surface); overflow: hidden; }
+.ff-oline-pic { flex: none; width: 86px; height: 86px; border-radius: 14px; overflow: hidden; display: block; }
+.ff-oline-info { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ff-oline-info b { font-size: .98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ff-oline-info small { color: var(--ff-muted); }
+.ff-oline-end { display: grid; justify-items: end; gap: 8px; }
+.ff-oline-end strong { color: var(--ff-yellow); font-size: .98rem; white-space: nowrap; }
+.ff-trash { color: var(--ff-muted); display: grid; padding: 6px; border-radius: 8px; transition: color .25s, background .25s; }
+.ff-trash:hover { color: var(--ff-red); background: color-mix(in srgb, var(--ff-red) 12%, transparent); }
+.ff-qty-sm { margin-top: 6px; gap: 10px; }
+.ff-qty-sm button { width: 30px; height: 30px; }
+.ff-qty-sm b { min-width: 22px; font-size: .95rem; }
+.ff-upsell { margin-top: 34px; }
+.ff-upsell h3 { font-size: 1rem; font-weight: 700; margin: 0 0 12px; }
+.ff-upsell-rail { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 12px; scrollbar-width: none; }
+.ff-upsell-rail::-webkit-scrollbar { display: none; }
+.ff-up { position: relative; flex: none; width: 148px; text-align: left; border-radius: 16px; border: 1px solid var(--ff-border); background: var(--ff-surface); overflow: hidden; display: grid; padding-bottom: 10px; transition: transform .3s, border-color .3s; }
+.ff-up:hover { transform: translateY(-4px); border-color: var(--ff-red); }
+.ff-up-pic { display: block; aspect-ratio: 4 / 3; overflow: hidden; }
+.ff-up b { padding: 8px 10px 0; font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ff-up small { padding: 0 10px; color: var(--ff-yellow); font-weight: 700; font-size: .8rem; }
+.ff-up-add { position: absolute; right: 8px; top: 8px; width: 30px; height: 30px; border-radius: 50%; background: var(--ff-red); color: var(--ff-red-ink); display: grid; place-items: center; box-shadow: 0 6px 14px rgba(0,0,0,.4); }
+.ff-modes { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; margin-bottom: 22px; }
+.ff-modes.one { grid-template-columns: 1fr; }
+.ff-modecard { display: grid; gap: 4px; justify-items: start; text-align: left; padding: 18px; border-radius: 20px; border: 1.5px solid var(--ff-border); background: var(--ff-surface); transition: border-color .3s, background .3s, transform .3s; }
+.ff-modecard svg { color: var(--ff-red); margin-bottom: 4px; }
+.ff-modecard small { color: var(--ff-muted); }
+.ff-modecard.on { border-color: var(--ff-red); background: color-mix(in srgb, var(--ff-red) 12%, var(--ff-surface)); transform: translateY(-2px); }
+.ff-fields { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
+@media (max-width: 560px) { .ff-fields { grid-template-columns: 1fr; } }
+.ff-field { display: grid; gap: 6px; }
+.ff-field-wide { grid-column: 1 / -1; }
+.ff-field span { font-size: .76rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ff-muted); }
+.ff-field input, .ff-field textarea { width: 100%; padding: 14px 16px; border-radius: 14px; border: 1.5px solid var(--ff-border); background: var(--ff-surface); color: inherit; font: inherit; font-size: .95rem; outline: 0; transition: border-color .25s, box-shadow .25s; resize: vertical; }
+.ff-field input:focus, .ff-field textarea:focus { border-color: var(--ff-red); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ff-red) 20%, transparent); }
+.ff-geo { grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 13px; border-radius: 14px; border: 1.5px dashed var(--ff-border); font-weight: 600; font-size: .88rem; transition: border-color .3s, color .3s, background .3s; }
+.ff-geo:hover { border-color: var(--ff-yellow); }
+.ff-geo.on { border-style: solid; border-color: #2bb673; color: #2bb673; background: color-mix(in srgb, #2bb673 10%, transparent); }
+.ff-ticket-in { position: relative; padding: 24px 22px 34px; background: var(--ff-surface); border: 1px solid var(--ff-border); border-radius: 22px 22px 0 0; display: grid; gap: 8px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); }
+.ff-ticket-in::after { content: ""; position: absolute; left: -1px; right: -1px; bottom: -12px; height: 12px; background: linear-gradient(-45deg, transparent 8px, var(--ff-surface) 0) 0 0 / 16px 12px, linear-gradient(45deg, transparent 8px, var(--ff-surface) 0) 0 0 / 16px 12px; background-repeat: repeat-x; }
+.ff-ticket-brand { margin: 0; text-align: center; font-family: var(--ff-head), sans-serif; font-weight: 800; font-size: 1.15rem; }
+.ff-ticket-date { text-align: center; color: var(--ff-muted); margin-bottom: 8px; }
+.ff-ticket-lines { list-style: none; padding: 12px 0; margin: 0; display: grid; gap: 8px; border-top: 1.5px dashed var(--ff-border); border-bottom: 1.5px dashed var(--ff-border); font-size: .88rem; }
+.ff-ticket-lines li { display: flex; justify-content: space-between; gap: 12px; }
+.ff-ticket-lines li.mut { color: var(--ff-muted); justify-content: center; }
+.ff-ticket-lines b { white-space: nowrap; font-weight: 600; }
+.ff-ticket-total { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0 6px; font-weight: 700; overflow: hidden; }
+.ff-ticket-total strong { font-family: var(--ff-head), sans-serif; font-size: 1.6rem; color: var(--ff-yellow); }
+.ff-ticket-cta { width: 100%; justify-content: center; }
+.ff-ticket-cta:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.ff-ticket-back { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 8px; color: var(--ff-muted); font-size: .85rem; }
+.ff-ticket-back:hover { color: var(--ff-text); }
+.ff-ticket-note { margin: 4px 0 0; text-align: center; font-size: .76rem; color: var(--ff-muted); }
+@media (max-width: 959px) {
+  .ff-ticket { position: sticky; bottom: 0; z-index: 7; margin: 0 -14px -60px; }
+  .ff-ticket-in { border-radius: 22px 22px 0 0; padding: 14px 16px 18px; }
+  .ff-ticket-in::after { display: none; }
+  .ff-ticket-lines, .ff-ticket-brand, .ff-ticket-date, .ff-ticket-note { display: none; }
+  .ff-ticket-total { padding: 0 0 8px; }
+}
+.ff-track-hero { display: flex; align-items: center; gap: 20px; padding: 22px; border-radius: 24px; border: 1px solid var(--ff-border); background: var(--ff-surface); margin-bottom: 26px; }
+.ff-track-hero b { font-size: 1.3rem; font-weight: 800; }
+.ff-track-hero p { margin: 4px 0 0; color: var(--ff-muted); }
+.ff-track-ic { flex: none; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: var(--ff-red); color: var(--ff-red-ink); box-shadow: 0 0 0 10px color-mix(in srgb, var(--ff-red) 20%, transparent); }
+.ff-track-ic.bad { background: #555; box-shadow: none; }
+.ff-track { position: relative; list-style: none; padding: 0; margin: 0 0 26px; display: grid; grid-template-columns: repeat(4, 1fr); }
+.ff-track-line { position: absolute; left: 12.5%; right: 12.5%; top: 21px; height: 4px; border-radius: 4px; background: var(--ff-border); overflow: hidden; }
+.ff-track-line i { display: block; height: 100%; background: linear-gradient(90deg, var(--ff-yellow), var(--ff-red)); transform-origin: 0 50%; }
+.ff-track li { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; }
+.ff-track li span { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--ff-bg); border: 2px solid var(--ff-border); color: var(--ff-muted); transition: all .5s; }
+.ff-track li small { font-size: .74rem; color: var(--ff-muted); font-weight: 600; }
+.ff-track li.done span { background: var(--ff-yellow); border-color: var(--ff-yellow); color: #1a1100; }
+.ff-track li.now span { background: var(--ff-red); border-color: var(--ff-red); color: var(--ff-red-ink); animation: ff-beat 1.4s ease-in-out infinite; }
+.ff-track li.now small { color: var(--ff-text); }
+@keyframes ff-beat { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ff-red) 55%, transparent); } 50% { box-shadow: 0 0 0 12px transparent; } }
+.ff-hist { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 6px; font-size: .86rem; }
+.ff-hist li { display: flex; justify-content: space-between; padding: 8px 14px; border-radius: 10px; background: var(--ff-surface); }
+.ff-hist small { color: var(--ff-muted); }
+.ff-pay { padding: 20px; border-radius: 20px; border: 1.5px solid var(--ff-yellow); background: color-mix(in srgb, var(--ff-yellow) 10%, transparent); display: grid; gap: 10px; justify-items: start; }
+.ff-pay p { margin: 0; color: var(--ff-muted); line-height: 1.6; font-size: .92rem; }
+.ff-pay code { font-weight: 800; color: var(--ff-text); background: var(--ff-surface); padding: 2px 8px; border-radius: 6px; }
+.ff-pay.ok { border-color: #2bb673; background: color-mix(in srgb, #2bb673 10%, transparent); display: flex; align-items: center; gap: 10px; color: #2bb673; }
+.ff-pill-cart { position: fixed; z-index: 70; left: 20px; bottom: 20px; display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 999px; background: var(--ff-red); color: var(--ff-red-ink); font-weight: 700; font-size: .92rem; box-shadow: 0 16px 40px -10px var(--ff-red), 0 0 0 1px rgba(255,255,255,.12) inset; }
+.ff-pill-n { display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px; background: var(--ff-yellow); color: #1a1100; font-size: .78rem; padding: 0 6px; }
+@media (max-width: 640px) { .ff-pill-cart { left: 12px; right: 12px; justify-content: center; bottom: 14px; } .ff-pill-cart ~ * {} }
 `;

@@ -17,7 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-const STATUS_LABELS: Record<string, string> = {
+export const STATUS_LABELS: Record<string, string> = {
   new: "Reçue",
   in_kitchen: "En préparation",
   ready: "Prête",
@@ -26,7 +26,7 @@ const STATUS_LABELS: Record<string, string> = {
   cancelled: "Annulée",
 };
 
-const STATUS_ICONS: Record<string, LucideIcon> = {
+export const STATUS_ICONS: Record<string, LucideIcon> = {
   new: Receipt,
   in_kitchen: ChefHat,
   ready: PackageCheck,
@@ -41,7 +41,7 @@ function trackingKey(restaurantId: string) {
   return `resto-order-tracking:${restaurantId}`;
 }
 
-export function OrderCartFab({
+export function useOrderFlow({
   restaurant,
   menu,
   tableNumber,
@@ -332,6 +332,90 @@ export function OrderCartFab({
   }, [lastOrderId]);
 
   const count = Object.values(items).reduce((s, q) => s + q, 0);
+
+  const reset = () => {
+    setDone(false);
+    setLastOrderId(null);
+    setOrderStatus("new");
+    setStatusHistory([]);
+    setPaymentInfo(null);
+    setBusy(false);
+    try {
+      localStorage.removeItem(trackingKey(restaurant.id));
+    } catch {
+      /* ignoré */
+    }
+  };
+
+  return {
+    cart,
+    open,
+    setOpen,
+    items,
+    setQty,
+    customer,
+    setCustomer,
+    mode,
+    setMode,
+    tableInput,
+    setTableInput,
+    geoStatus,
+    detectLocation,
+    canDeliver,
+    busy,
+    done,
+    lastOrderId,
+    orderStatus,
+    paymentInfo,
+    claimingPayment,
+    claimPayment,
+    statusHistory,
+    available,
+    lines,
+    total,
+    submit,
+    count,
+    reset,
+  };
+}
+
+export function OrderCartFab({
+  restaurant,
+  menu,
+  tableNumber,
+}: {
+  restaurant: PublicRestaurant;
+  menu: PublicMenuItem[];
+  tableNumber: string | null;
+}) {
+  const {
+    open,
+    setOpen,
+    items,
+    setQty,
+    customer,
+    setCustomer,
+    mode,
+    setMode,
+    tableInput,
+    setTableInput,
+    geoStatus,
+    detectLocation,
+    canDeliver,
+    busy,
+    done,
+    lastOrderId,
+    orderStatus,
+    paymentInfo,
+    claimingPayment,
+    claimPayment,
+    statusHistory,
+    available,
+    lines,
+    total,
+    submit,
+    count,
+  } = useOrderFlow({ restaurant, menu, tableNumber });
 
   return (
     <>

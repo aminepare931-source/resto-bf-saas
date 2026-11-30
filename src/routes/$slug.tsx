@@ -340,14 +340,16 @@ function PublicRestaurantPage() {
                 gallery: showPhotos ? gallery : [],
                 videos: gatedVideos,
                 view,
+                table: table ?? null,
+                canOrder: access.has("panier-commande"),
               })}
               {!stdHandlesVideos && <VideoStrip videos={gatedVideos} />}
+              {access.has("panier-commande") && t !== "pm-fastfood" && (
+                <OrderCartFab restaurant={restaurant} menu={menu} tableNumber={table ?? null} />
+              )}
             </>
           );
         })()}
-        {access.has("panier-commande") && (
-          <OrderCartFab restaurant={restaurant} menu={menu} tableNumber={table ?? null} />
-        )}
       </div>
     </CartProvider>
   );

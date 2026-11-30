@@ -76,6 +76,10 @@ export type TemplateProps = {
   /** Vidéos de la galerie (si le forfait les inclut) */
   videos?: PublicGalleryImage[];
   view?: string | null;
+  /** Numéro de table (QR code) si le visiteur est à table */
+  table?: string | null;
+  /** Le forfait inclut le panier / la commande en ligne */
+  canOrder?: boolean;
 };
 
 /** Thème passé à tous les composants partagés — fini les hacks d'override. */
