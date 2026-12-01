@@ -30,6 +30,7 @@ const TEMPLATES = [
   "pm-aurum",
   "pm-braise",
   "pm-fastfood",
+  "pm-maquis",
   "pm-neon",
   "pm-terroir",
   "prem-royal",

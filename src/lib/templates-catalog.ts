@@ -55,6 +55,14 @@ export const TEMPLATE_CATALOG: TemplateEntry[] = [
     features: ["Burger qui se compose au scroll", "Carrousel de carte interactif", "Thème clair / sombre", "Ajout au panier animé"],
   },
   {
+    id: "pm-maquis",
+    name: "Maquis Grill",
+    tagline: "Maquis, braise et grillades, orange & charbon",
+    tier: "premium",
+    vibe: "radial-gradient(120% 120% at 75% 100%, #ff5a1f 0%, #6b2108 40%, #0c0907 100%)",
+    features: ["Viande qui cuit au scroll", "Flammes et braises animées", "Pages séparées et commande en direct", "Thème clair / sombre"],
+  },
+  {
     id: "pm-neon",
     name: "Néon Lounge",
     tagline: "Nuit, halo lumineux et cartes 3D",

@@ -315,6 +315,7 @@ function PublicRestaurantPage() {
             "std-marche",
             "std-moderne",
             "pm-fastfood",
+            "pm-maquis",
           ].includes(t);
           return (
             <>
@@ -344,7 +345,7 @@ function PublicRestaurantPage() {
                 canOrder: access.has("panier-commande"),
               })}
               {!stdHandlesVideos && <VideoStrip videos={gatedVideos} />}
-              {access.has("panier-commande") && t !== "pm-fastfood" && (
+              {access.has("panier-commande") && t !== "pm-fastfood" && t !== "pm-maquis" && (
                 <OrderCartFab restaurant={restaurant} menu={menu} tableNumber={table ?? null} />
               )}
             </>

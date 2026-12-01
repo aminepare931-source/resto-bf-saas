@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import {
   AnimatePresence,
@@ -80,22 +80,68 @@ import {
    carrousel interactif, ajout au panier animé, thème clair/sombre.
    ============================================================ */
 
-const IMG = "/premium-motion/fastfood";
+export const IMG = "/premium-motion/fastfood";
+
+export type PageKey = "menu" | "experience" | "galerie" | "avis" | "localisation" | "reservation";
+export type HomeCtx = {
+  restaurant: TemplateProps["restaurant"];
+  menu: PublicMenuItem[];
+  reviews: TemplateProps["reviews"];
+  rating: number | null;
+  videos: { id: string; image_url: string }[];
+  reduced: boolean;
+  canAdd: boolean;
+  poppedId: string | null;
+  theme: Theme;
+  light: boolean;
+  waHref: string | null;
+  head: string;
+  hl: string;
+  tail: string;
+  sub: string;
+  about: string;
+  wall: WallPhoto[];
+  ticker: string[];
+  stats: { n: number; label: string; dec?: number; suffix?: string }[];
+  onOpen: (d: PublicMenuItem, pt: Pt) => void;
+  onAdd: (d: PublicMenuItem) => void;
+  onVideo: () => void;
+  visit: (k: ViewKey) => void;
+};
+export type FFSkin = {
+  fonts: string;
+  head: string;
+  cls: string;
+  css: string;
+  palette: (light: boolean) => Palette;
+  /** Photo d'en-tête des pages ; null = fond généré (braises, dégradé). */
+  pagePhoto: (src: string) => string | null;
+  logo: (size: number) => ReactNode;
+  home: (c: HomeCtx) => ReactNode;
+  story: (c: { restaurant: TemplateProps["restaurant"]; about: string; stats: HomeCtx["stats"]; reduced: boolean; visit: (k: ViewKey) => void }) => ReactNode;
+  wall: (gallery: TemplateProps["gallery"], restaurant: TemplateProps["restaurant"]) => WallPhoto[];
+  searchHint: string;
+  menuSub: (n: number) => string;
+};
+const SkinCtx = createContext<FFSkin | null>(null);
+function useSkin(): FFSkin {
+  return useContext(SkinCtx) ?? FASTFOOD_SKIN;
+}
 const FONTS =
   "https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700;1,800;1,900&family=Kaushan+Script&display=swap";
 
-const lum = (hex: string) => {
+export const lum = (hex: string) => {
   let h = hex.replace("#", "");
   if (h.length === 3) h = h.split("").map((c) => c + c).join("");
   const n = parseInt(h, 16);
   return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
 };
 
-const fcfa = (n: number) => `${new Intl.NumberFormat("fr-FR").format(n)} FCFA`;
+export const fcfa = (n: number) => `${new Intl.NumberFormat("fr-FR").format(n)} FCFA`;
 
 /* ---------- petites briques ---------- */
 
-function Line({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
+export function Line({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
   const reduced = useReducedMotion();
   return (
     <span className="ff-line">
@@ -113,7 +159,7 @@ function Line({ children, delay = 0, className }: { children: ReactNode; delay?:
 }
 
 /** Trait dessiné à la main sous un mot. */
-function Swoosh({ delay = 0, color }: { delay?: number; color: string }) {
+export function Swoosh({ delay = 0, color }: { delay?: number; color: string }) {
   const reduced = useReducedMotion();
   const ref = useRef<SVGSVGElement | null>(null);
   const inView = useInView(ref, { once: true });
@@ -133,7 +179,7 @@ function Swoosh({ delay = 0, color }: { delay?: number; color: string }) {
   );
 }
 
-function Tag({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+export function Tag({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <Appear y={16}>
       <span className="ff-tag">
@@ -144,7 +190,7 @@ function Tag({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   );
 }
 
-function Slashes({ className }: { className?: string }) {
+export function Slashes({ className }: { className?: string }) {
   const reduced = useReducedMotion();
   return (
     <svg className={className} viewBox="0 0 48 52" aria-hidden>
@@ -168,12 +214,13 @@ function Slashes({ className }: { className?: string }) {
   );
 }
 
-function FoodPic({ path, alt, fallback }: { path: string | null | undefined; alt: string; fallback?: string }) {
+export function FoodPic({ path, alt, fallback }: { path: string | null | undefined; alt: string; fallback?: string }) {
+  const skin = useSkin();
   if (path && path.trim()) return <StorageImage path={path} alt={alt} className="ff-img" />;
   if (fallback) return <img src={fallback} alt={alt} className="ff-img" loading="lazy" decoding="async" />;
   return (
     <div className="ff-img ff-noimg" role="img" aria-label={alt}>
-      <Sandwich size={46} strokeWidth={1.6} />
+      {skin.logo(46)}
     </div>
   );
 }
@@ -460,8 +507,8 @@ function TrayBuilder({ reduced, onMenu }: { reduced: boolean; onMenu: () => void
 
 /* ---------- Hero : diaporama de photos ---------- */
 
-type Pt = { x: number; y: number };
-type WallPhoto = { src?: string | null; fallback?: string; alt: string };
+export type Pt = { x: number; y: number };
+export type WallPhoto = { src?: string | null; fallback?: string; alt: string };
 
 const HERO_SLIDES = [
   { src: `${IMG}/hero.webp`, pos: "62% 40%" },
@@ -527,7 +574,7 @@ function HeroSlides({ i, prev }: { i: number; prev: number | null }) {
 
 /* ---------- Galerie : mur de photos en parallaxe ---------- */
 
-function PhotoWall({
+export function PhotoWall({
   photos,
   videos,
   reduced,
@@ -841,7 +888,7 @@ function DishPage({
 
 /* ---------- Carte : carrousel ---------- */
 
-function DishCard({
+export function DishCard({
   d,
   i,
   onOpen,
@@ -910,7 +957,7 @@ function DishCard({
   );
 }
 
-function MenuSection({
+export function MenuSection({
   menu,
   onOpen,
   onAdd,
@@ -1010,8 +1057,8 @@ function MenuSection({
    Pages séparées (vue = ?view=...) + localisation + commande
    ============================================================ */
 
-const VIEW_KEYS = ["accueil", "menu", "experience", "galerie", "avis", "localisation", "reservation"] as const;
-type ViewKey = (typeof VIEW_KEYS)[number];
+export const VIEW_KEYS = ["accueil", "menu", "experience", "galerie", "avis", "localisation", "reservation"] as const;
+export type ViewKey = (typeof VIEW_KEYS)[number];
 const NAV_LINKS: { k: ViewKey; label: string }[] = [
   { k: "accueil", label: "Accueil" },
   { k: "menu", label: "Menu" },
@@ -1020,9 +1067,9 @@ const NAV_LINKS: { k: ViewKey; label: string }[] = [
   { k: "avis", label: "Avis" },
   { k: "localisation", label: "Localisation" },
 ];
-const viewHref = (k: ViewKey) => buildViewHref(k);
+export const viewHref = (k: ViewKey) => buildViewHref(k);
 
-function PageHero({
+export function PageHero({
   crumb,
   eyebrow,
   icon,
@@ -1039,16 +1086,21 @@ function PageHero({
   sub?: string;
   photo: string;
 }) {
+  const src = useSkin().pagePhoto(photo);
   return (
     <section className="ff-phero">
       <div className="ff-phero-bg" aria-hidden>
-        <motion.img
-          src={photo}
-          alt=""
-          initial={{ scale: 1.22 }}
-          animate={{ scale: 1.04 }}
-          transition={{ duration: 2.6, ease: [0.16, 1, 0.3, 1] }}
-        />
+        {src ? (
+          <motion.img
+            src={src}
+            alt=""
+            initial={{ scale: 1.22 }}
+            animate={{ scale: 1.04 }}
+            transition={{ duration: 2.6, ease: [0.16, 1, 0.3, 1] }}
+          />
+        ) : (
+          <div className="ff-phero-fx" />
+        )}
         <div className="ff-phero-shade" />
       </div>
       <div className="ff-phero-in">
@@ -1098,6 +1150,7 @@ function MenuPage({
   poppedId: string | null;
   canAdd: boolean;
 }) {
+  const skin = useSkin();
   const all = useMemo(() => menu.filter((m) => m.available), [menu]);
   const cats = useMemo(() => Array.from(new Set(all.map((m) => m.category))), [all]);
   const [cat, setCat] = useState("Tous");
@@ -1126,14 +1179,14 @@ function MenuPage({
         icon={<UtensilsCrossed size={14} />}
         title="Toute notre"
         em="carte"
-        sub={`${all.length} ${all.length > 1 ? "plats et boissons" : "plat"}, préparés à la commande.`}
+        sub={skin.menuSub(all.length)}
         photo={`${IMG}/plat.webp`}
       />
       <section className="ff-section ff-mpage">
         <div className="ff-toolbar">
           <label className="ff-search">
             <Search size={18} />
-            <input value={q} onChange={(e) => setQ(e.target.value.slice(0, 60))} placeholder="Rechercher un burger, une boisson…" />
+            <input value={q} onChange={(e) => setQ(e.target.value.slice(0, 60))} placeholder={skin.searchHint} />
             {q && (
               <button type="button" aria-label="Effacer" onClick={() => setQ("")}>
                 <X size={16} />
@@ -1509,7 +1562,7 @@ function ReviewsPage({
 
 /* ---------- Localisation ---------- */
 
-function LocationBlock({
+export function LocationBlock({
   restaurant,
   waHref,
   full,
@@ -1518,6 +1571,7 @@ function LocationBlock({
   waHref: string | null;
   full?: boolean;
 }) {
+  const skin = useSkin();
   const [copied, setCopied] = useState(false);
   const hasCity = !!restaurant.address && !!restaurant.city && restaurant.address.toLowerCase().includes(restaurant.city.toLowerCase());
   const address = [restaurant.address, hasCity ? "" : restaurant.city, "Burkina Faso"].filter(Boolean).join(", ");
@@ -1599,9 +1653,7 @@ function LocationBlock({
             viewport={{ once: true }}
             transition={{ delay: 0.5, duration: 0.7 }}
           >
-            <span className="ff-logo-mark">
-              <Sandwich size={20} />
-            </span>
+            <span className="ff-logo-mark">{skin.logo(20)}</span>
             <div>
               <b>{restaurant.name}</b>
               <small>{hasCity ? restaurant.address : [restaurant.address, restaurant.city].filter(Boolean).join(", ")}</small>
@@ -1650,7 +1702,7 @@ function LocationBlock({
 
 /* ---------- Réservation (accueil + page) ---------- */
 
-function ResaSection({
+export function ResaSection({
   restaurant,
   theme,
   waHref,
@@ -1659,10 +1711,12 @@ function ResaSection({
   theme: Theme;
   waHref: string | null;
 }) {
+  const skin = useSkin();
+  const resaBg = skin.pagePhoto(`${IMG}/salle.webp`);
   return (
     <section id="reservation" className="ff-resa">
       <div className="ff-resa-bg" aria-hidden>
-        <FoodPic path={null} alt="" fallback={`${IMG}/salle.webp`} />
+        {resaBg ? <FoodPic path={null} alt="" fallback={resaBg} /> : <div className="ff-phero-fx" />}
         <div className="ff-resa-shade" />
       </div>
       <div className="ff-resa-in">
@@ -2236,9 +2290,9 @@ function Showreel({ restaurant }: { restaurant: TemplateProps["restaurant"] }) {
 
 /* ---------- Template ---------- */
 
-type Palette = Record<string, string>;
+export type Palette = Record<string, string>;
 
-function palette(light: boolean): Palette {
+export function palette(light: boolean): Palette {
   const base: Palette = light
     ? {
         "--ff-bg": "#fffaf0",
@@ -2505,15 +2559,107 @@ function HomeTop({
   );
 }
 
+function FastfoodHome(c: HomeCtx) {
+  const { restaurant, menu, reviews, rating, videos, reduced, canAdd, poppedId, theme, light, waHref, head, hl, tail, sub, about, wall, ticker, onOpen, onAdd, onVideo, visit } = c;
+  const slides = useHeroSlides(reduced);
+  return (
+    <>
+        <HomeTop
+          reduced={reduced}
+          slides={slides}
+          head={head}
+          hl={hl}
+          tail={tail}
+          sub={sub}
+          about={about}
+          videos={videos}
+          onVideo={onVideo}
+          reviews={reviews}
+          rating={rating}
+        />
+
+        <Marquee items={ticker} className="ff-ticker" speed={26} />
+
+        {/* ===== Burger au scroll ===== */}
+        <TrayBuilder reduced={reduced} onMenu={() => visit("menu")} />
+
+        <Showreel restaurant={restaurant} />
+
+        {/* ===== Carte ===== */}
+        <MenuSection
+          menu={menu}
+          onOpen={onOpen}
+          onAdd={onAdd}
+          poppedId={poppedId}
+          canAdd={canAdd}
+        />
+
+        {/* ===== Galerie ===== */}
+        <PhotoWall photos={wall} videos={videos} reduced={reduced} />
+
+        {/* ===== Avis ===== */}
+        <section id="avis" className="ff-section ff-reviews">
+          <Tag icon={<Star size={14} />}>Avis clients</Tag>
+          <h2 className="ff-h2">
+            <Line>Ils ont goûté,&nbsp;</Line>
+            <Line delay={0.1}>
+              <em className="ff-yellow">ils en parlent</em>
+            </Line>
+          </h2>
+          <Appear>
+            <ReviewList reviews={reviews} theme={{ ...theme, surface: light ? "#fff" : "#1a1a1a" }} />
+          </Appear>
+          <Appear delay={0.1}>
+            <div className="ff-glass">
+              <ReviewForm restaurantId={restaurant.id} theme={theme} />
+            </div>
+          </Appear>
+          <div className="ff-more">
+            <a className="ff-btn ff-btn-line" href={viewHref("avis")}>
+              Tous les avis <ArrowRight size={16} />
+            </a>
+          </div>
+        </section>
+
+        {/* ===== Localisation ===== */}
+        <LocationBlock restaurant={restaurant} waHref={waHref} />
+
+        {/* ===== Réservation ===== */}
+        <ResaSection restaurant={restaurant} theme={theme} waHref={waHref} />
+    </>
+  );
+}
+
+const FASTFOOD_FONTS = FONTS;
+
+const FASTFOOD_SKIN: FFSkin = {
+  fonts: FASTFOOD_FONTS,
+  head: "'Poppins'",
+  cls: "",
+  css: "",
+  palette: (light) => palette(light),
+  pagePhoto: (src) => src,
+  logo: (n) => <Sandwich size={n} />,
+  home: (c) => <FastfoodHome {...c} />,
+  story: (c) => <StoryPage restaurant={c.restaurant} about={c.about} stats={c.stats} reduced={c.reduced} onMenu={() => c.visit("menu")} />,
+  wall: (gallery, restaurant) =>
+    [
+      ...gallery.slice(0, 9).map((g, k) => ({ src: g.image_url, alt: `Photo ${k + 1} de ${restaurant.name}` })),
+      ...["plat", "mangeur", "gros-plan", "boisson", "salle", "chef"].map((n) => ({ src: null, fallback: `${IMG}/${n}.webp`, alt: "Ambiance et plats" })),
+    ].slice(0, 9),
+  searchHint: "Rechercher un burger, une boisson…",
+  menuSub: (n) => `${n} ${n > 1 ? "plats et boissons" : "plat"}, préparés à la commande.`,
+};
+
 export function TplMotionFastfood(props: TemplateProps) {
   return (
     <SmoothScroll>
-      <FastfoodInner {...props} />
+      <FastfoodShell {...props} skin={FASTFOOD_SKIN} />
     </SmoothScroll>
   );
 }
 
-function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view, table, canOrder }: TemplateProps) {
+export function FastfoodShell({ restaurant, menu, reviews, gallery, videos, view, table, canOrder, skin }: TemplateProps & { skin: FFSkin }) {
   const reduced = useReducedMotion();
   const scroller = useSmoothScrollApi();
   const cart = useCart();
@@ -2530,7 +2676,7 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view, table
   const [poppedId, setPoppedId] = useState<string | null>(null);
   const [video, setVideo] = useState(false);
 
-  const pal = useMemo(() => palette(light), [light]);
+  const pal = useMemo(() => skin.palette(light), [light, skin]);
 
   const rating = avgRating(reviews);
   const available = menu.filter((m) => m.available);
@@ -2634,20 +2780,17 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view, table
     restaurant.about_text?.trim() ||
     "Nous vous offrons bien plus qu'un repas : une cuisine gourmande dans une ambiance moderne, chaleureuse et conviviale.";
 
-  const slides = useHeroSlides(reduced);
-  const wall: WallPhoto[] = [
-    ...gallery.slice(0, 9).map((g, k) => ({ src: g.image_url, alt: `Photo ${k + 1} de ${restaurant.name}` })),
-    ...["plat", "mangeur", "gros-plan", "boisson", "salle", "chef"].map((n) => ({ src: null, fallback: `${IMG}/${n}.webp`, alt: "Ambiance et plats" })),
-  ].slice(0, 9);
+  const wall = useMemo(() => skin.wall(gallery, restaurant), [skin, gallery, restaurant]);
   const mixes = Array.from(new Set(available.map((m) => m.category.toUpperCase()))).slice(0, 5);
   const ticker = mixes.length ? mixes : ["BURGERS", "GRILLADES", "FRITES", "BOISSONS"];
 
-  const cssVars = { ...pal, "--ff-head": "'Poppins'" } as CSSProperties;
+  const cssVars = { ...pal, "--ff-head": skin.head } as CSSProperties;
 
   return (
-    <div className="ff" ref={rootRef} style={cssVars} data-theme={light ? "light" : "dark"}>
-      <link rel="stylesheet" href={FONTS} />
-      <style>{CSS}</style>
+    <SkinCtx.Provider value={skin}>
+    <div className={`ff ${skin.cls}`} ref={rootRef} style={cssVars} data-theme={light ? "light" : "dark"}>
+      <link rel="stylesheet" href={skin.fonts} />
+      <style>{CSS + skin.css}</style>
 
       <IntroCurtain name={restaurant.name} bg={pal["--ff-red"]} ink={pal["--ff-red-ink"]} accent={pal["--ff-yellow"]} />
       <ScrollProgress color={pal["--ff-yellow"]} />
@@ -2658,9 +2801,7 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view, table
           {restaurant.logo_url ? (
             <StorageImage path={restaurant.logo_url} alt={restaurant.name} className="ff-logo-img" />
           ) : (
-            <span className="ff-logo-mark">
-              <Sandwich size={22} />
-            </span>
+            <span className="ff-logo-mark">{skin.logo(22)}</span>
           )}
           <span className="ff-logo-name">{restaurant.name}</span>
         </a>
@@ -2736,74 +2877,10 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view, table
 
       <main>
         <motion.div key={current} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: current === "accueil" ? 0 : 0.35 }}>
-          {current === "accueil" && (
-            <>
-        <HomeTop
-          reduced={reduced}
-          slides={slides}
-          head={head}
-          hl={hl}
-          tail={tail}
-          sub={sub}
-          about={about}
-          videos={videos ?? []}
-          onVideo={() => setVideo(true)}
-          reviews={reviews}
-          rating={rating}
-        />
-
-        <Marquee items={ticker} className="ff-ticker" speed={26} />
-
-        {/* ===== Burger au scroll ===== */}
-        <TrayBuilder reduced={reduced} onMenu={() => visit("menu")} />
-
-        <Showreel restaurant={restaurant} />
-
-        {/* ===== Carte ===== */}
-        <MenuSection
-          menu={menu}
-          onOpen={(d, pt) => setOpenDish({ dish: d, pt })}
-          onAdd={onAdd}
-          poppedId={poppedId}
-          canAdd={canAdd}
-        />
-
-        {/* ===== Galerie ===== */}
-        <PhotoWall photos={wall} videos={videos ?? []} reduced={reduced} />
-
-        {/* ===== Avis ===== */}
-        <section id="avis" className="ff-section ff-reviews">
-          <Tag icon={<Star size={14} />}>Avis clients</Tag>
-          <h2 className="ff-h2">
-            <Line>Ils ont goûté,&nbsp;</Line>
-            <Line delay={0.1}>
-              <em className="ff-yellow">ils en parlent</em>
-            </Line>
-          </h2>
-          <Appear>
-            <ReviewList reviews={reviews} theme={{ ...theme, surface: light ? "#fff" : "#1a1a1a" }} />
-          </Appear>
-          <Appear delay={0.1}>
-            <div className="ff-glass">
-              <ReviewForm restaurantId={restaurant.id} theme={theme} />
-            </div>
-          </Appear>
-          <div className="ff-more">
-            <a className="ff-btn ff-btn-line" href={viewHref("avis")}>
-              Tous les avis <ArrowRight size={16} />
-            </a>
-          </div>
-        </section>
-
-        {/* ===== Localisation ===== */}
-        <LocationBlock restaurant={restaurant} waHref={waHref} />
-
-        {/* ===== Réservation ===== */}
-        <ResaSection restaurant={restaurant} theme={theme} waHref={waHref} />
-            </>
-          )}
+          {current === "accueil" &&
+            skin.home({ restaurant, menu: available, reviews, rating, videos: videos ?? [], reduced, canAdd, poppedId, theme, light, waHref, head, hl, tail, sub, about, wall, ticker, stats, onOpen: (d, pt) => setOpenDish({ dish: d, pt }), onAdd, onVideo: () => setVideo(true), visit })}
           {current === "menu" && <MenuPage menu={menu} onOpen={(d, pt) => setOpenDish({ dish: d, pt })} onAdd={onAdd} poppedId={poppedId} canAdd={canAdd} />}
-          {current === "experience" && <StoryPage restaurant={restaurant} about={about} stats={stats} reduced={reduced} onMenu={() => visit("menu")} />}
+          {current === "experience" && skin.story({ restaurant, about, stats, reduced, visit })}
           {current === "galerie" && <GalleryPage photos={wall} videos={videos ?? []} reduced={reduced} />}
           {current === "avis" && <ReviewsPage restaurant={restaurant} reviews={reviews} theme={theme} light={light} />}
           {current === "localisation" && (
@@ -2933,6 +3010,7 @@ function FastfoodInner({ restaurant, menu, reviews, gallery, videos, view, table
         )}
       </AnimatePresence>
     </div>
+    </SkinCtx.Provider>
   );
 }
 
@@ -3466,4 +3544,6 @@ html:has(.ff), body:has(.ff) { overflow-x: clip !important; }
 .ff-band { position: relative; overflow: hidden; }
 .ff-band > *:not(.ff-band-v) { position: relative; z-index: 2; }
 .ff-band-v { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .22; mix-blend-mode: luminosity; z-index: 1; }
+
+.ff-phero-fx { position: absolute; inset: 0; background: radial-gradient(70% 90% at 85% 100%, color-mix(in srgb, var(--ff-red) 55%, transparent), transparent 70%), radial-gradient(50% 60% at 10% 0%, color-mix(in srgb, var(--ff-yellow) 20%, transparent), transparent 70%), var(--ff-bg2); }
 `;
