@@ -122,6 +122,8 @@ export type FFSkin = {
   wall: (gallery: TemplateProps["gallery"], restaurant: TemplateProps["restaurant"]) => WallPhoto[];
   searchHint: string;
   menuSub: (n: number) => string;
+  /** Écran de chargement propre au template (sinon rideau uni). */
+  intro?: (name: string, pal: Palette) => ReactNode;
 };
 const SkinCtx = createContext<FFSkin | null>(null);
 function useSkin(): FFSkin {
@@ -2792,7 +2794,11 @@ export function FastfoodShell({ restaurant, menu, reviews, gallery, videos, view
       <link rel="stylesheet" href={skin.fonts} />
       <style>{CSS + skin.css}</style>
 
-      <IntroCurtain name={restaurant.name} bg={pal["--ff-red"]} ink={pal["--ff-red-ink"]} accent={pal["--ff-yellow"]} />
+      {skin.intro ? (
+        skin.intro(restaurant.name, pal)
+      ) : (
+        <IntroCurtain name={restaurant.name} bg={pal["--ff-red"]} ink={pal["--ff-red-ink"]} accent={pal["--ff-yellow"]} />
+      )}
       <ScrollProgress color={pal["--ff-yellow"]} />
 
       {/* Navigation */}
