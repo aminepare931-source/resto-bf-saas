@@ -4,6 +4,7 @@ import { AURUM, BRAISE, NEON, TERROIR } from "./variants";
 
 export { TplMotionFastfood } from "./fastfood";
 export { TplMotionGrill } from "./grill";
+export { TplMotionSignature } from "./signature";
 
 export const TplMotionAurum = (p: TemplateProps) => <MotionSite {...p} variant={AURUM} />;
 export const TplMotionBraise = (p: TemplateProps) => <MotionSite {...p} variant={BRAISE} />;

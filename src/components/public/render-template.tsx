@@ -23,6 +23,7 @@ const Motion = {
   braise: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionBraise }))),
   fastfood: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionFastfood }))),
   maquis: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionGrill }))),
+  signature: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionSignature }))),
   neon: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionNeon }))),
   terroir: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionTerroir }))),
 };
@@ -61,6 +62,8 @@ function pick(template: string | null): React.LazyExoticComponent<(p: TemplatePr
       return Motion.fastfood;
     case "pm-maquis":
       return Motion.maquis;
+    case "pm-signature":
+      return Motion.signature;
     case "pm-neon":
       return Motion.neon;
     case "pm-terroir":

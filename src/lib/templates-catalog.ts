@@ -63,6 +63,14 @@ export const TEMPLATE_CATALOG: TemplateEntry[] = [
     features: ["Viande qui cuit au scroll", "Flammes et braises animées", "Pages séparées et commande en direct", "Thème clair / sombre"],
   },
   {
+    id: "pm-signature",
+    name: "Aurum Signature",
+    tagline: "Brasserie chic, bordeaux, laiton et fenêtres en arche",
+    tier: "premium",
+    vibe: "radial-gradient(120% 120% at 78% 30%, #9b1c36 0%, #3a0f1b 45%, #13060b 100%)",
+    features: ["Intro en portes qui s'ouvrent", "Vidéos en fenêtres en arche", "Carte en actes empilés", "Cave révélée au scroll", "Réservation en écran partagé"],
+  },
+  {
     id: "pm-neon",
     name: "Néon Lounge",
     tagline: "Nuit, halo lumineux et cartes 3D",

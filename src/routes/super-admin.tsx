@@ -758,6 +758,7 @@ function SuperAdminDashboard() {
                       { id: "pm-braise", name: "Braise", plan: "premium" },
                       { id: "pm-fastfood", name: "Fast Street", plan: "premium" },
                       { id: "pm-maquis", name: "Maquis Grill", plan: "premium" },
+                      { id: "pm-signature", name: "Aurum Signature", plan: "premium" },
                       { id: "pm-neon", name: "Néon Lounge", plan: "premium" },
                       { id: "pm-terroir", name: "Terroir Solaire", plan: "premium" },
                     ].map((tpl) => {
