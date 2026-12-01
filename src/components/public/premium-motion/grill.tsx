@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ChefHat,
   Clock,
+  CheckCircle2,
   Flame,
   Heart,
   MapPin,
@@ -17,7 +18,8 @@ import {
   Users,
 } from "lucide-react";
 import { groupByCategory } from "../shared";
-import type { PublicMenuItem, TemplateProps } from "../shared";
+import { AdvancedReservationForm } from "../shared";
+import type { PublicMenuItem, TemplateProps, Theme } from "../shared";
 import { Appear, CountUp, SmoothScroll, useReducedMotion } from "../motion/kit";
 import { FastfoodShell, FoodPic, Line, PageHero, fcfa, lum, viewHref } from "./fastfood";
 import type { FFSkin, HomeCtx, Palette, Pt } from "./fastfood";
@@ -734,6 +736,196 @@ function GrillStory({ restaurant, about, stats, reduced }: Parameters<FFSkin["st
   );
 }
 
+
+/* ---------- Page réservation ---------- */
+
+function GrillResa({
+  restaurant,
+  theme,
+  waHref,
+  reduced,
+}: {
+  restaurant: TemplateProps["restaurant"];
+  theme: Theme;
+  waHref: string | null;
+  reduced: boolean;
+}) {
+  const heroRef = useRef<HTMLElement>(null);
+  const { scrollYProgress: hp } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
+  const vy = useTransform(hp, [0, 1], ["0%", reduced ? "0%" : "18%"]);
+  const stepsRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: sp } = useScroll({ target: stepsRef, offset: ["start 80%", "end 55%"] });
+  const line = useTransform(sp, [0, 1], [0, 1]);
+  const steps = [
+    { i: <CalendarDays size={26} />, a: "Choisissez", b: "la date et l'heure qui vous conviennent." },
+    { i: <Users size={26} />, a: "Précisez", b: "le nombre de convives et l'occasion." },
+    { i: <CheckCircle2 size={26} />, a: "Installez-vous", b: "on allume le feu, votre table vous attend." },
+  ];
+  const formules = [
+    { t: "Dîner en famille", p: "Grillades à partager autour d'une grande table.", img: PHOTOS[0] },
+    { t: "Plateau entre amis", p: "Brochettes, poulet braisé et boissons fraîches.", img: PHOTOS[2] },
+    { t: "Fêtes et événements", p: "Anniversaires, repas d'équipe, service traiteur.", img: PHOTOS[1] },
+  ];
+  const hasCity = !!restaurant.address && !!restaurant.city && restaurant.address.toLowerCase().includes(restaurant.city.toLowerCase());
+  const address = [restaurant.address, hasCity ? "" : restaurant.city].filter(Boolean).join(", ");
+  return (
+    <>
+      <section ref={heroRef} id="reservation" className="gr-rs-hero">
+        <motion.div className="gr-rs-media" style={{ y: vy }} aria-hidden>
+          <BgVideo className="gr-rs-v" />
+        </motion.div>
+        <div className="gr-rs-shade" />
+        <Embers n={26} />
+        <div className="gr-rs-in">
+          <div className="gr-rs-copy">
+            <motion.span
+              className="gr-kicker"
+              initial={reduced ? false : { opacity: 0, x: -24 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.2, duration: 0.8 }}
+            >
+              <i /> Réservation <i />
+            </motion.span>
+            <h1 className="gr-rs-h">
+              <Line>Réservez</Line>
+              <Line delay={0.12}>votre table</Line>
+            </h1>
+            <motion.p
+              className="gr-script gr-rs-script"
+              initial={reduced ? false : { opacity: 0, y: 24, filter: "blur(8px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              transition={{ delay: 0.55, duration: 1 }}
+            >
+              au feu de bois
+            </motion.p>
+            <motion.p
+              className="gr-rs-p"
+              initial={reduced ? false : { opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.75, duration: 0.8 }}
+            >
+              Famille, amis ou collègues : dites-nous quand vous venez, nous préparons la braise.
+            </motion.p>
+            <motion.ul
+              className="gr-rs-chips"
+              initial={reduced ? false : { opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.9, duration: 0.8 }}
+            >
+              {restaurant.hours && (
+                <li>
+                  <Clock size={16} /> {restaurant.hours}
+                </li>
+              )}
+              {restaurant.phone && (
+                <li>
+                  <Phone size={16} /> {restaurant.phone}
+                </li>
+              )}
+              {address && (
+                <li>
+                  <MapPin size={16} /> {address}
+                </li>
+              )}
+            </motion.ul>
+          </div>
+          <motion.div
+            className="gr-rs-card"
+            initial={reduced ? false : { opacity: 0, y: 60, rotate: 1.5 }}
+            animate={{ opacity: 1, y: 0, rotate: 0 }}
+            transition={{ delay: 0.5, duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <span className="gr-rs-glow" aria-hidden />
+            <div className="gr-rs-card-in">
+              <AdvancedReservationForm restaurantId={restaurant.id} restaurantName={restaurant.name} theme={theme} waLink={waHref} />
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      <section className="gr-rs-steps">
+        <Wave pos="top" />
+        <div className="gr-rs-steps-in">
+          <p className="gr-script gr-rs-sc">Simple comme un coup de braise</p>
+          <h2 className="gr-h2 gr-center">
+            <Line>Comment ça marche</Line>
+          </h2>
+          <div className="gr-rs-track" ref={stepsRef}>
+            <svg className="gr-rs-path" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden>
+              <path d="M40 20 C200 -6 300 46 500 20 S800 -6 960 20" className="gr-rs-path-bg" />
+              <motion.path d="M40 20 C200 -6 300 46 500 20 S800 -6 960 20" className="gr-rs-path-fg" style={{ pathLength: reduced ? 1 : line }} />
+            </svg>
+            <ol className="gr-rs-list">
+              {steps.map((s, k) => (
+                <motion.li
+                  key={s.a}
+                  initial={reduced ? false : { opacity: 0, y: 40, scale: 0.9 }}
+                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  viewport={{ once: true, amount: 0.5 }}
+                  transition={{ delay: k * 0.15, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  <span className="gr-rs-ic">
+                    {s.i}
+                    <em>{k + 1}</em>
+                  </span>
+                  <b>{s.a}</b>
+                  <small>{s.b}</small>
+                </motion.li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section className="gr-rs-forms">
+        <div className="gr-rs-forms-in">
+          <h2 className="gr-h2 gr-center gr-on-dark">
+            <Line>Pour chaque occasion</Line>
+          </h2>
+          <ul className="gr-rs-fgrid">
+            {formules.map((f, k) => (
+              <motion.li
+                key={f.t}
+                initial={reduced ? false : { opacity: 0, y: 60 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ delay: k * 0.14, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <img src={f.img.src} alt={f.img.alt} loading="lazy" style={{ objectPosition: f.img.pos }} />
+                <span className="gr-rs-fshade" />
+                <div>
+                  <b>{f.t}</b>
+                  <small>{f.p}</small>
+                </div>
+              </motion.li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="gr-vband gr-rs-end">
+        <BgVideo className="gr-vband-v" />
+        <div className="gr-vband-shade" />
+        <Embers n={18} />
+        <div className="gr-vband-in">
+          <p className="gr-script gr-resa-t">Une question avant de venir ?</p>
+          <h2 className="gr-h2 gr-center">Écrivez-nous, on répond vite</h2>
+          <div className="ff-band-cta">
+            {waHref && (
+              <a className="ff-btn ff-btn-yellow ff-btn-lg" href={waHref} target="_blank" rel="noopener noreferrer">
+                Réserver sur WhatsApp <ArrowRight size={18} />
+              </a>
+            )}
+            <a className="ff-btn ff-btn-line ff-btn-lg gr-ghost" href={viewHref("localisation")}>
+              Voir l'accès
+            </a>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
 /* ---------- Habillage ---------- */
 
 const GRILL_CSS = `
@@ -941,6 +1133,53 @@ const GRILL_CSS = `
 .gr-vband-shade { position: absolute; inset: 0; background: radial-gradient(70% 70% at 50% 50%, rgba(11,4,5,.55), rgba(11,4,5,.92)); }
 .gr-vband-in { position: relative; z-index: 3; text-align: center; color: #fff; display: grid; gap: 8px; justify-items: center; }
 .gr-vband .gr-h2 { color: #fff; }
+.gr-rs-hero { position: relative; min-height: 100svh; overflow: hidden; display: grid; align-items: center; padding: 120px clamp(16px, 5vw, 80px) 140px; }
+.gr-rs-media { position: absolute; inset: -4% 0; }
+.gr-rs-v { width: 100%; height: 100%; object-fit: cover; filter: saturate(1.2) contrast(1.1) brightness(1.02); }
+.gr-rs-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11,4,5,.9) 0%, rgba(11,4,5,.6) 50%, rgba(11,4,5,.35) 100%); }
+.gr-rs-in { position: relative; z-index: 3; width: 100%; max-width: 1300px; margin: 0 auto; display: grid; gap: 40px; align-items: center; }
+@media (min-width: 960px) { .gr-rs-in { grid-template-columns: 1fr 480px; gap: 70px; } }
+.gr-rs-h { margin: 14px 0 0; font-family: 'Playfair Display', serif; font-weight: 800; font-size: clamp(2.8rem, 7vw, 5.6rem); line-height: 1.02; background: linear-gradient(180deg, #f6d98a, #c98f2c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gr-rs-script { margin: 6px 0 0; font-size: clamp(2rem, 4.4vw, 3.2rem); color: var(--ff-yellow); font-family: 'Great Vibes', cursive; }
+.gr-rs-p { margin: 14px 0 0; max-width: 46ch; color: rgba(255,255,255,.88); font-size: 1.05rem; line-height: 1.6; }
+.gr-rs-chips { list-style: none; margin: 22px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.gr-rs-chips li { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(226,178,76,.45); background: rgba(11,4,5,.55); color: #f6ead7; font-size: .9rem; backdrop-filter: blur(8px); }
+.gr-rs-chips svg { color: var(--ff-yellow); flex: none; }
+.gr-rs-card { position: relative; border-radius: 24px; padding: 2px; background: rgba(226,178,76,.25); overflow: hidden; }
+.gr-rs-glow { position: absolute; inset: -60%; background: conic-gradient(from 0deg, transparent 0 70%, #e2b24c 85%, #ff5a1f 95%, transparent 100%); animation: gr-spin 7s linear infinite; }
+.gr-rs-card-in { position: relative; border-radius: 22px; background: rgba(15,6,7,.9); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: clamp(18px, 3.4vw, 30px); }
+@keyframes gr-spin { to { transform: rotate(360deg); } }
+.gr-rs-steps { background: var(--gr-cream); color: #2a0d0b; padding: clamp(50px, 8vw, 100px) clamp(16px, 5vw, 64px); position: relative; }
+.gr-rs-steps-in { max-width: 1100px; margin: 0 auto; }
+.gr-rs-sc { text-align: center; margin: 0; font-size: clamp(1.8rem, 3.6vw, 2.6rem); color: #a50d10; }
+.gr-rs-steps .gr-h2 { color: #2a0d0b; }
+.gr-rs-track { position: relative; margin-top: 44px; }
+.gr-rs-path { position: absolute; left: 0; right: 0; top: 34px; width: 100%; height: 40px; display: none; }
+@media (min-width: 800px) { .gr-rs-path { display: block; } }
+.gr-rs-path-bg { fill: none; stroke: rgba(165,13,16,.2); stroke-width: 2; stroke-dasharray: 6 8; vector-effect: non-scaling-stroke; }
+.gr-rs-path-fg { fill: none; stroke: #b5812a; stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.gr-rs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 34px; position: relative; }
+@media (min-width: 800px) { .gr-rs-list { grid-template-columns: repeat(3, 1fr); gap: 30px; } }
+.gr-rs-list li { display: grid; justify-items: center; text-align: center; gap: 8px; }
+.gr-rs-ic { position: relative; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: #a50d10; color: #f6d98a; box-shadow: 0 0 0 6px var(--gr-cream), 0 0 0 7px rgba(181,129,42,.6), 0 14px 30px rgba(165,13,16,.35); }
+.gr-rs-ic em { position: absolute; top: -4px; right: -4px; width: 26px; height: 26px; border-radius: 50%; background: #e2b24c; color: #2a0d0b; font: 700 .8rem 'DM Sans', sans-serif; display: grid; place-items: center; font-style: normal; }
+.gr-rs-list b { font-family: 'Playfair Display', serif; font-size: 1.3rem; }
+.gr-rs-list small { color: #7a5c4a; font-size: .95rem; max-width: 26ch; }
+.gr-rs-forms { background: #0b0405; padding: clamp(50px, 8vw, 100px) clamp(16px, 5vw, 64px); }
+.gr-rs-forms-in { max-width: 1200px; margin: 0 auto; }
+.gr-on-dark { color: #f6ead7; }
+.gr-rs-fgrid { list-style: none; margin: 36px 0 0; padding: 0; display: grid; gap: 18px; }
+@media (min-width: 800px) { .gr-rs-fgrid { grid-template-columns: repeat(3, 1fr); } }
+.gr-rs-fgrid li { position: relative; overflow: hidden; border-radius: 22px; min-height: 380px; display: flex; align-items: flex-end; border: 1px solid rgba(226,178,76,.3); }
+.gr-rs-fgrid img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s cubic-bezier(.16,1,.3,1); }
+.gr-rs-fgrid li:hover img { transform: scale(1.08); }
+.gr-rs-fshade { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(11,4,5,.95) 5%, rgba(11,4,5,.25) 60%, transparent); }
+.gr-rs-fgrid li > div { position: relative; padding: 24px; display: grid; gap: 6px; color: #fff; }
+.gr-rs-fgrid b { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: #f6d98a; }
+.gr-rs-fgrid small { font-size: .95rem; color: rgba(255,255,255,.85); }
+.gr-rs-end { min-height: 420px; }
+@media (prefers-reduced-motion: reduce) { .gr-rs-glow { animation: none; } }
+
 .gr .ff-resa-shade { background: linear-gradient(90deg, rgba(11,4,5,.92), rgba(11,4,5,.6)); }
 `;
 
@@ -955,6 +1194,7 @@ const GRILL_SKIN: FFSkin = {
   home: (c) => <GrillHome {...c} />,
   story: (c) => <GrillStory {...c} />,
   intro: (name) => <GrillIntro name={name} />,
+  resa: (c) => <GrillResa {...c} />,
   wall: (gallery, restaurant) =>
     [
       ...gallery.slice(0, 9).map((g, k) => ({ src: g.image_url as string | null, alt: `Photo ${k + 1} de ${restaurant.name}`, fallback: undefined as string | undefined })),

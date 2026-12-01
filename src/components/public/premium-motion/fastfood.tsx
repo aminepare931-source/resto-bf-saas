@@ -124,6 +124,8 @@ export type FFSkin = {
   menuSub: (n: number) => string;
   /** Écran de chargement propre au template (sinon rideau uni). */
   intro?: (name: string, pal: Palette) => ReactNode;
+  /** Page réservation propre au template (sinon page standard). */
+  resa?: (c: { restaurant: TemplateProps["restaurant"]; theme: Theme; waHref: string | null; reduced: boolean }) => ReactNode;
 };
 const SkinCtx = createContext<FFSkin | null>(null);
 function useSkin(): FFSkin {
@@ -2895,7 +2897,8 @@ export function FastfoodShell({ restaurant, menu, reviews, gallery, videos, view
               <LocationBlock restaurant={restaurant} waHref={waHref} full />
             </>
           )}
-          {current === "reservation" && <ReservationPage restaurant={restaurant} theme={theme} waHref={waHref} />}
+          {current === "reservation" &&
+            (skin.resa ? skin.resa({ restaurant, theme, waHref, reduced }) : <ReservationPage restaurant={restaurant} theme={theme} waHref={waHref} />)}
         </motion.div>
       </main>
 
