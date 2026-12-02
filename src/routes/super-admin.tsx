@@ -754,14 +754,10 @@ function SuperAdminDashboard() {
                       { id: "prem-nuit", name: "Aurum Nuit", plan: "standard" },
                       { id: "prem-feu", name: "Ignis Feu", plan: "standard" },
                       { id: "prem-luxe", name: "Luxe Grill", plan: "standard" },
-                      { id: "pm-aurum", name: "Aurum", plan: "premium" },
-                      { id: "pm-braise", name: "Braise", plan: "premium" },
                       { id: "pm-fastfood", name: "Fast Street", plan: "premium" },
                       { id: "pm-maquis", name: "Maquis Grill", plan: "premium" },
                       { id: "pm-cafe", name: "Délice Café", plan: "premium" },
                       { id: "pm-signature", name: "Aurum Signature", plan: "premium" },
-                      { id: "pm-neon", name: "Néon Lounge", plan: "premium" },
-                      { id: "pm-terroir", name: "Terroir Solaire", plan: "premium" },
                     ].map((tpl) => {
                       const canUse =
                         r.plan === "premium"

@@ -31,22 +31,6 @@ const PREMIUM_PASTA_BG = "/premium-bgs/premium-pasta-bg.webp";
 
 export const TEMPLATE_CATALOG: TemplateEntry[] = [
   {
-    id: "pm-aurum",
-    name: "Aurum",
-    tagline: "Or & ébène, scroll cinématographique",
-    tier: "premium",
-    vibe: "radial-gradient(120% 120% at 30% 10%, #d4a64a 0%, #3a2a0c 45%, #0b0906 100%)",
-    features: ["Rideau d'entrée animé", "Menu défilant en horizontal", "Texte révélé au scroll", "Scroll fluide"],
-  },
-  {
-    id: "pm-braise",
-    name: "Braise",
-    tagline: "Feu, fumée et typographie XXL",
-    tier: "premium",
-    vibe: "radial-gradient(120% 120% at 80% 100%, #ff6a2b 0%, #5a1c08 45%, #120806 100%)",
-    features: ["Braises animées", "Image révélée au scroll", "Menu défilant en horizontal", "Scroll fluide"],
-  },
-  {
     id: "pm-fastfood",
     name: "Fast Street",
     tagline: "Fast-food, burgers et glaces, rouge & jaune",
@@ -77,22 +61,6 @@ export const TEMPLATE_CATALOG: TemplateEntry[] = [
     tier: "premium",
     vibe: "radial-gradient(120% 120% at 78% 30%, #9b1c36 0%, #3a0f1b 45%, #13060b 100%)",
     features: ["Intro en portes qui s'ouvrent", "Vidéos en fenêtres en arche", "Carte en actes empilés", "Cave révélée au scroll", "Réservation en écran partagé"],
-  },
-  {
-    id: "pm-neon",
-    name: "Néon Lounge",
-    tagline: "Nuit, halo lumineux et cartes 3D",
-    tier: "premium",
-    vibe: "radial-gradient(120% 120% at 20% 0%, #a98bff 0%, #2a1a66 45%, #07060d 100%)",
-    features: ["Halo qui suit le curseur", "Cartes inclinées en 3D", "Titres en contour animés", "Scroll fluide"],
-  },
-  {
-    id: "pm-terroir",
-    name: "Terroir Solaire",
-    tagline: "Collage vivant, crème & terracotta",
-    tier: "premium",
-    vibe: "radial-gradient(120% 120% at 70% 0%, #e28a5f 0%, #c85a32 40%, #f5ecdb 100%)",
-    features: ["Collage en parallaxe", "Galerie en colonnes mobiles", "Menu défilant en horizontal", "Scroll fluide"],
   },
   {
     id: "prem-royal",

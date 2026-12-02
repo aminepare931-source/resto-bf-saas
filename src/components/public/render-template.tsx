@@ -19,14 +19,10 @@ const Premium = {
 };
 
 const Motion = {
-  aurum: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionAurum }))),
-  braise: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionBraise }))),
   fastfood: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionFastfood }))),
   maquis: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionGrill }))),
   cafe: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionCafe }))),
   signature: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionSignature }))),
-  neon: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionNeon }))),
-  terroir: React.lazy(() => import("./premium-motion").then((m) => ({ default: m.TplMotionTerroir }))),
 };
 
 const Soleil = React.lazy(() =>
@@ -54,11 +50,7 @@ function TemplateFallback() {
 }
 
 function pick(template: string | null): React.LazyExoticComponent<(p: TemplateProps) => React.ReactElement> {
-  switch (template || "pm-aurum") {
-    case "pm-aurum":
-      return Motion.aurum;
-    case "pm-braise":
-      return Motion.braise;
+  switch (template || "pm-signature") {
     case "pm-fastfood":
       return Motion.fastfood;
     case "pm-maquis":
@@ -67,10 +59,12 @@ function pick(template: string | null): React.LazyExoticComponent<(p: TemplatePr
       return Motion.signature;
     case "pm-cafe":
       return Motion.cafe;
+    // anciens ids premium supprimés : repli sur Aurum Signature
+    case "pm-aurum":
+    case "pm-braise":
     case "pm-neon":
-      return Motion.neon;
     case "pm-terroir":
-      return Motion.terroir;
+      return Motion.signature;
     case "prem-royal":
       return Premium.royal;
     case "prem-nuit":

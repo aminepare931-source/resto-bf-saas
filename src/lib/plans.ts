@@ -60,7 +60,7 @@ export function effectiveTemplateFor(
 ): string {
   const tiers = allowedTemplateTiers(has);
   if (template && tiers.includes(templateTier(template))) return template;
-  if (tiers.includes("premium")) return "pm-aurum";
+  if (tiers.includes("premium")) return "pm-signature";
   if (tiers.includes("standard")) return "std-soleil";
   return "std-soleil";
 }
