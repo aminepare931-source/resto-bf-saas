@@ -183,7 +183,7 @@ function CfHero({ c }: { c: HomeCtx }) {
   const d = 2.6;
   return (
     <section id="accueil" ref={ref} className="cf-hero">
-      <VBg id="verse" wash={68} />
+      <VBg id="verse" wash={42} />
       <span className="cf-bg-blob cf-bg-blob-a" aria-hidden />
       <span className="cf-bg-blob cf-bg-blob-b" aria-hidden />
       <motion.span className="cf-bean cf-bean-1" style={{ y: yBean1, rotate: rot }} aria-hidden>
@@ -390,7 +390,7 @@ function Univers({ about, stats, name }: { about: string; stats: HomeCtx["stats"
   ];
   return (
     <div className="cf-univ-wrap">
-    <VBg id="parts" wash={76} />
+    <VBg id="parts" wash={48} />
     <section className="cf-univ">
       <motion.div className="cf-univ-ph" initial={{ opacity: 0, x: -60 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}>
         <img src={P.chef} alt="Le pâtissier dresse un gâteau" loading="lazy" />
@@ -567,7 +567,7 @@ function Ambiance({ wall, reduced }: { wall: HomeCtx["wall"]; reduced: boolean }
   const items = Array.from({ length: 5 }).map((_, i) => ({ w: wall[i], f: fall[i], r: rots[i] }));
   return (
     <section id="ambiance" className="cf-amb">
-      <VBg id="grain" wash={78} />
+      <VBg id="grain" wash={48} />
       <div className="cf-amb-in">
         <div className="cf-amb-t">
           <Title script="Notre">Ambiance</Title>
@@ -849,6 +849,8 @@ const CF_CSS = `
 .cf-vbg .cf-fill { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cf-vbg-wash { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--ff-bg) var(--w), transparent), color-mix(in srgb, var(--ff-bg) calc(var(--w) + 10%), transparent)); }
 .cf-hero-in, .cf-univ, .cf-amb-in { position: relative; z-index: 1; }
+.cf-hero-copy, .cf-univ-t, .cf-amb-t { text-shadow: 0 0 18px var(--ff-bg), 0 0 8px var(--ff-bg), 0 0 3px var(--ff-bg); }
+.cf-hero-copy .ff-btn, .cf-univ-t .ff-btn, .cf-amb-t .ff-btn { text-shadow: none; }
 .cf-univ-wrap { position: relative; overflow: hidden; }
 .cf-hero {  position: relative; min-height: 100svh; padding: 120px clamp(18px, 5vw, 84px) 130px; background: linear-gradient(180deg, var(--ff-bg), var(--ff-bg)); overflow: hidden; display: grid; align-items: center; }
 .cf-bean { position: absolute; color: #7c1618; opacity: .22; pointer-events: none; z-index: 1; }
