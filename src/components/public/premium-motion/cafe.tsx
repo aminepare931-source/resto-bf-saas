@@ -110,6 +110,15 @@ function Clip({ id, className }: { id: string; className?: string }) {
   return <video ref={ref} className={className} src={`${M}/${id}.mp4`} poster={`${M}/${id}.webp`} muted loop playsInline preload="metadata" aria-hidden />;
 }
 
+function VBg({ id, wash = 84 }: { id: string; wash?: number }) {
+  return (
+    <div className="cf-vbg" aria-hidden style={{ ["--w" as string]: `${wash}%` }}>
+      <Clip id={id} className="cf-fill" />
+      <span className="cf-vbg-wash" />
+    </div>
+  );
+}
+
 /* ---------- intro : la tasse se remplit ---------- */
 
 function CfIntro({ name }: { name: string }) {
@@ -174,6 +183,7 @@ function CfHero({ c }: { c: HomeCtx }) {
   const d = 2.6;
   return (
     <section id="accueil" ref={ref} className="cf-hero">
+      <VBg id="verse" wash={68} />
       <span className="cf-bg-blob cf-bg-blob-a" aria-hidden />
       <span className="cf-bg-blob cf-bg-blob-b" aria-hidden />
       <motion.span className="cf-bean cf-bean-1" style={{ y: yBean1, rotate: rot }} aria-hidden>
@@ -236,7 +246,7 @@ function CfHero({ c }: { c: HomeCtx }) {
             <img src={P.convive} alt="Un client savoure son café et sa part de gâteau" style={{ objectPosition: "35% 40%" }} />
           </motion.div>
           <motion.div className="cf-porthole" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: d + 0.7, duration: 0.9, type: "spring", bounce: 0.4 }}>
-            <Clip id="verse" className="cf-fill" />
+            <Clip id="chocolat" className="cf-fill" />
             <span className="cf-ring" aria-hidden />
           </motion.div>
           <motion.span className="cf-note cf-script" initial={{ opacity: 0, y: 10, rotate: -6 }} animate={{ opacity: 1, y: 0, rotate: -6 }} transition={{ delay: d + 1.1, duration: 0.8 }}>
@@ -379,6 +389,8 @@ function Univers({ about, stats, name }: { about: string; stats: HomeCtx["stats"
     { i: <Heart size={22} />, t: "Ambiance chaleureuse", s: "et conviviale" },
   ];
   return (
+    <div className="cf-univ-wrap">
+    <VBg id="parts" wash={76} />
     <section className="cf-univ">
       <motion.div className="cf-univ-ph" initial={{ opacity: 0, x: -60 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}>
         <img src={P.chef} alt="Le pâtissier dresse un gâteau" loading="lazy" />
@@ -415,6 +427,7 @@ function Univers({ about, stats, name }: { about: string; stats: HomeCtx["stats"
         </a>
       </div>
     </section>
+    </div>
   );
 }
 
@@ -554,6 +567,7 @@ function Ambiance({ wall, reduced }: { wall: HomeCtx["wall"]; reduced: boolean }
   const items = Array.from({ length: 5 }).map((_, i) => ({ w: wall[i], f: fall[i], r: rots[i] }));
   return (
     <section id="ambiance" className="cf-amb">
+      <VBg id="grain" wash={78} />
       <div className="cf-amb-in">
         <div className="cf-amb-t">
           <Title script="Notre">Ambiance</Title>
@@ -831,7 +845,12 @@ const CF_CSS = `
 .cf-intro-c span { font-family: 'Kaushan Script', cursive; color: #f0a03a; font-size: 1.5rem; }
 
 /* hero */
-.cf-hero { position: relative; min-height: 100svh; padding: 120px clamp(18px, 5vw, 84px) 130px; background: linear-gradient(180deg, var(--ff-bg), var(--ff-bg)); overflow: hidden; display: grid; align-items: center; }
+.cf-vbg { position: absolute; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+.cf-vbg .cf-fill { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cf-vbg-wash { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--ff-bg) var(--w), transparent), color-mix(in srgb, var(--ff-bg) calc(var(--w) + 10%), transparent)); }
+.cf-hero-in, .cf-univ, .cf-amb-in { position: relative; z-index: 1; }
+.cf-univ-wrap { position: relative; overflow: hidden; }
+.cf-hero {  position: relative; min-height: 100svh; padding: 120px clamp(18px, 5vw, 84px) 130px; background: linear-gradient(180deg, var(--ff-bg), var(--ff-bg)); overflow: hidden; display: grid; align-items: center; }
 .cf-bean { position: absolute; color: #7c1618; opacity: .22; pointer-events: none; z-index: 1; }
 .cf-bean-1 { left: 44%; top: 16%; } .cf-bean-2 { left: 6%; top: 62%; } .cf-bean-3 { right: 5%; bottom: 20%; }
 .cf-hero-in { position: relative; z-index: 2; max-width: 1360px; margin: 0 auto; width: 100%; display: grid; gap: 40px; align-items: center; }
@@ -955,7 +974,7 @@ const CF_CSS = `
 .cf-day-list { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 18px; }
 
 /* ambiance */
-.cf-amb { background: var(--ff-bg2); padding: clamp(70px, 9vw, 120px) clamp(16px, 4vw, 64px); overflow: hidden; }
+.cf-amb { position: relative; background: var(--ff-bg2); padding: clamp(70px, 9vw, 120px) clamp(16px, 4vw, 64px); overflow: hidden; }
 .cf-amb-in { max-width: 1280px; margin: 0 auto; display: grid; gap: 40px; align-items: center; }
 @media (min-width: 960px) { .cf-amb-in { grid-template-columns: 340px 1fr; gap: 50px; } }
 .cf-amb-t { display: grid; justify-items: start; gap: 4px; }
