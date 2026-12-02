@@ -63,6 +63,14 @@ export const TEMPLATE_CATALOG: TemplateEntry[] = [
     features: ["Viande qui cuit au scroll", "Flammes et braises animées", "Pages séparées et commande en direct", "Thème clair / sombre"],
   },
   {
+    id: "pm-cafe",
+    name: "Délice Café",
+    tagline: "Café et pâtisserie, crème, bordeaux et caramel",
+    tier: "premium",
+    vibe: "radial-gradient(120% 120% at 25% 20%, #ffd9a0 0%, #e6891c 40%, #7c1618 100%)",
+    features: ["Intro tasse qui se remplit", "Ardoise de spécialités à onglets", "Stories vidéo gourmandes", "Vitrine interactive", "Journée pilotée par le soleil"],
+  },
+  {
     id: "pm-signature",
     name: "Aurum Signature",
     tagline: "Brasserie chic, bordeaux, laiton et fenêtres en arche",

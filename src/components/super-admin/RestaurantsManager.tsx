@@ -33,6 +33,7 @@ const TEMPLATES = [
   "pm-maquis",
   "pm-neon",
   "pm-signature",
+  "pm-cafe",
   "pm-terroir",
   "prem-royal",
   "prem-nuit",

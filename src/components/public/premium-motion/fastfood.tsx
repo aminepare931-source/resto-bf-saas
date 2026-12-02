@@ -124,6 +124,8 @@ export type FFSkin = {
   menuSub: (n: number) => string;
   /** Écran de chargement propre au template (sinon rideau uni). */
   intro?: (name: string, pal: Palette) => ReactNode;
+  /** Thème clair par défaut (sinon sombre). */
+  defaultLight?: boolean;
   /** Page réservation propre au template (sinon page standard). */
   resa?: (c: { restaurant: TemplateProps["restaurant"]; theme: Theme; waHref: string | null; reduced: boolean }) => ReactNode;
 };
@@ -2667,7 +2669,7 @@ export function FastfoodShell({ restaurant, menu, reviews, gallery, videos, view
   const reduced = useReducedMotion();
   const scroller = useSmoothScrollApi();
   const cart = useCart();
-  const [light, setLight] = useState(false);
+  const [light, setLight] = useState(!!skin.defaultLight);
   const [solid, setSolid] = useState(false);
   const [mob, setMob] = useState(false);
   const current: ViewKey = (VIEW_KEYS as readonly string[]).includes(view ?? "") ? (view as ViewKey) : "accueil";
@@ -2704,7 +2706,9 @@ export function FastfoodShell({ restaurant, menu, reviews, gallery, videos, view
 
   useEffect(() => {
     try {
-      if (localStorage.getItem("ff-theme") === "light") setLight(true);
+      const t = localStorage.getItem("ff-theme");
+      if (t === "light") setLight(true);
+      else if (t === "dark") setLight(false);
     } catch {
       /* stockage indisponible : on garde le thème sombre */
     }
