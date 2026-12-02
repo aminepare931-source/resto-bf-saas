@@ -15,6 +15,7 @@ import {
   Armchair,
   CalendarDays,
   Images,
+  ImagePlus,
   Star,
   QrCode,
   Users,
@@ -70,6 +71,7 @@ const adminNav: NavItem[] = [
   { to: "/dashboard/chat", label: "Chat interne", icon: MessagesSquare, badge: "Nouveau" },
   { to: "/dashboard/messaging", label: "WhatsApp", icon: MessageCircle },
   { to: "/dashboard/templates", label: "Templates", icon: Palette },
+  { to: "/dashboard/medias", label: "Médias du template", icon: ImagePlus },
   { to: "/dashboard/statistiques", label: "Statistiques", icon: BarChart3 },
   { to: "/dashboard/stocks", label: "Stocks", icon: Package },
   { to: "/dashboard/contenu", label: "Contenu & branding", icon: Brush },
@@ -126,6 +128,7 @@ const ROUTE_FEATURES: Record<string, { label: string; features: string[] }> = {
     label: "Templates",
     features: ["template-basique", "template-standard", "template-premium"],
   },
+  "/dashboard/medias": { label: "Médias du template", features: ["contenu-branding"] },
   "/dashboard/statistiques": {
     label: "Statistiques",
     features: ["stats-essentielles", "stats-basiques", "stats-avancees"],

@@ -93,7 +93,7 @@ function PublicRestaurantPage() {
       }
 
       const cols =
-        "id, name, city, cuisine, description, address, hours, phone, whatsapp, email, plan, logo_url, template, subscription_status, offers_delivery, hero_title, hero_subtitle, about_text, primary_color, font_family, social_links";
+        "id, name, city, cuisine, description, address, hours, phone, whatsapp, email, plan, logo_url, template, subscription_status, offers_delivery, hero_title, hero_subtitle, about_text, primary_color, font_family, social_links, template_media";
 
       let rRaw: any = null;
       let fromPublicView = true;
@@ -336,6 +336,7 @@ function PublicRestaurantPage() {
                   hero_title: access.has("contenu-branding") ? restaurant.hero_title : null,
                   hero_subtitle: access.has("contenu-branding") ? restaurant.hero_subtitle : null,
                   about_text: access.has("contenu-branding") ? restaurant.about_text : null,
+                  template_media: access.has("contenu-branding") ? restaurant.template_media : null,
                   social_links: access.has("reseaux-sociaux") ? restaurant.social_links : null,
                 },
                 menu: gatedMenu,

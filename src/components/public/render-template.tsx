@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { TemplateProps } from "./shared";
+import { TemplateMediaProvider } from "./TemplateMediaProvider";
 
 /**
  * Dispatcher des templates publics.
@@ -99,8 +100,10 @@ function pick(template: string | null): React.LazyExoticComponent<(p: TemplatePr
 export function renderTemplate(template: string | null, props: TemplateProps) {
   const Component = pick(template);
   return (
-    <React.Suspense fallback={<TemplateFallback />}>
-      <Component {...props} />
-    </React.Suspense>
+    <TemplateMediaProvider media={props.restaurant.template_media}>
+      <React.Suspense fallback={<TemplateFallback />}>
+        <Component {...props} />
+      </React.Suspense>
+    </TemplateMediaProvider>
   );
 }

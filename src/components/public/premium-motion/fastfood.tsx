@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { m as mu, isOverridden } from "@/lib/template-media";
 import type { CSSProperties, ReactNode } from "react";
 import {
   AnimatePresence,
@@ -223,7 +224,7 @@ export function Slashes({ className }: { className?: string }) {
 export function FoodPic({ path, alt, fallback }: { path: string | null | undefined; alt: string; fallback?: string }) {
   const skin = useSkin();
   if (path && path.trim()) return <StorageImage path={path} alt={alt} className="ff-img" />;
-  if (fallback) return <img src={fallback} alt={alt} className="ff-img" loading="lazy" decoding="async" />;
+  if (fallback) return <img src={mu(fallback)} alt={alt} className="ff-img" loading="lazy" decoding="async" />;
   return (
     <div className="ff-img ff-noimg" role="img" aria-label={alt}>
       {skin.logo(46)}
@@ -555,7 +556,7 @@ function HeroSlides({ i, prev }: { i: number; prev: number | null }) {
         <img
           key={`p${prev}`}
           className="ff-slide"
-          src={HERO_SLIDES[prev].src}
+          src={mu(HERO_SLIDES[prev].src)}
           style={{ objectPosition: HERO_SLIDES[prev].pos, transform: "scale(1.07)" }}
           alt=""
         />
@@ -563,7 +564,7 @@ function HeroSlides({ i, prev }: { i: number; prev: number | null }) {
       <motion.img
         key={`c${i}`}
         className="ff-slide"
-        src={cur.src}
+        src={mu(cur.src)}
         alt=""
         decoding="async"
         style={{ objectPosition: cur.pos }}
@@ -1098,7 +1099,7 @@ export function PageHero({
       <div className="ff-phero-bg" aria-hidden>
         {src ? (
           <motion.img
-            src={src}
+            src={mu(src)}
             alt=""
             initial={{ scale: 1.22 }}
             animate={{ scale: 1.04 }}
@@ -2243,9 +2244,9 @@ function CartPill({
 
 function AmbianceVideo({ className }: { className?: string }) {
   const reduced = useReducedMotion();
-  if (reduced) return <img className={className} src={`${IMG}/ambiance.webp`} alt="" />;
+  if (reduced) return <img className={className} src={mu(`${IMG}/ambiance.webp`)} alt="" />;
   return (
-    <video className={className} src={`${IMG}/ambiance.mp4`} poster={`${IMG}/ambiance.webp`} autoPlay muted loop playsInline preload="metadata" aria-hidden />
+    <video className={className} src={mu(`${IMG}/ambiance.mp4`)} poster={isOverridden(`${IMG}/ambiance.mp4`) ? undefined : mu(`${IMG}/ambiance.webp`)} autoPlay muted loop playsInline preload="metadata" aria-hidden />
   );
 }
 
@@ -2557,7 +2558,7 @@ function HomeTop({
             </div>
           </div>
           <motion.div className="ff-bigburger" style={{ y: bigBurgerY, rotate: bigBurgerR }} aria-hidden>
-            <img src={`${IMG}/burger-gros.webp`} alt="" loading="lazy" decoding="async" />
+            <img src={mu(`${IMG}/burger-gros.webp`)} alt="" loading="lazy" decoding="async" />
           </motion.div>
         </section>
 

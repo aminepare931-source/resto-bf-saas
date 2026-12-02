@@ -528,6 +528,7 @@ export type Database = {
           subscription_ends_at: string | null;
           subscription_status: string;
           template: string | null;
+          template_media: Json;
           trial_ends_at: string | null;
           updated_at: string;
           user_id: string;
@@ -565,6 +566,7 @@ export type Database = {
           subscription_ends_at?: string | null;
           subscription_status?: string;
           template?: string | null;
+          template_media?: Json;
           trial_ends_at?: string | null;
           updated_at?: string;
           user_id: string;
@@ -602,6 +604,7 @@ export type Database = {
           subscription_ends_at?: string | null;
           subscription_status?: string;
           template?: string | null;
+          template_media?: Json;
           trial_ends_at?: string | null;
           updated_at?: string;
           user_id?: string;
@@ -785,6 +788,7 @@ export type Database = {
           slug: string | null;
           social_links: Json | null;
           template: string | null;
+          template_media: Json | null;
           whatsapp: string | null;
         };
         Insert: {

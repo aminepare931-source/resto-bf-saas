@@ -33,6 +33,7 @@ import { Route as AuthenticatedDashboardContenuRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardCuisineRouteImport } from './routes/_authenticated/dashboard.cuisine'
 import { Route as AuthenticatedDashboardFacturationRouteImport } from './routes/_authenticated/dashboard.facturation'
 import { Route as AuthenticatedDashboardGalerieRouteImport } from './routes/_authenticated/dashboard.galerie'
+import { Route as AuthenticatedDashboardMediasRouteImport } from './routes/_authenticated/dashboard.medias'
 import { Route as AuthenticatedDashboardMenuRouteImport } from './routes/_authenticated/dashboard.menu'
 import { Route as AuthenticatedDashboardMessagingRouteImport } from './routes/_authenticated/dashboard.messaging'
 import { Route as AuthenticatedDashboardPaiementsRouteImport } from './routes/_authenticated/dashboard.paiements'
@@ -172,6 +173,12 @@ const AuthenticatedDashboardGalerieRoute =
     path: '/galerie',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardMediasRoute =
+  AuthenticatedDashboardMediasRouteImport.update({
+    id: '/medias',
+    path: '/medias',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardMenuRoute =
   AuthenticatedDashboardMenuRouteImport.update({
     id: '/menu',
@@ -262,6 +269,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/cuisine': typeof AuthenticatedDashboardCuisineRoute
   '/dashboard/facturation': typeof AuthenticatedDashboardFacturationRoute
   '/dashboard/galerie': typeof AuthenticatedDashboardGalerieRoute
+  '/dashboard/medias': typeof AuthenticatedDashboardMediasRoute
   '/dashboard/menu': typeof AuthenticatedDashboardMenuRoute
   '/dashboard/messaging': typeof AuthenticatedDashboardMessagingRoute
   '/dashboard/paiements': typeof AuthenticatedDashboardPaiementsRoute
@@ -297,6 +305,7 @@ export interface FileRoutesByTo {
   '/dashboard/cuisine': typeof AuthenticatedDashboardCuisineRoute
   '/dashboard/facturation': typeof AuthenticatedDashboardFacturationRoute
   '/dashboard/galerie': typeof AuthenticatedDashboardGalerieRoute
+  '/dashboard/medias': typeof AuthenticatedDashboardMediasRoute
   '/dashboard/menu': typeof AuthenticatedDashboardMenuRoute
   '/dashboard/messaging': typeof AuthenticatedDashboardMessagingRoute
   '/dashboard/paiements': typeof AuthenticatedDashboardPaiementsRoute
@@ -335,6 +344,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/cuisine': typeof AuthenticatedDashboardCuisineRoute
   '/_authenticated/dashboard/facturation': typeof AuthenticatedDashboardFacturationRoute
   '/_authenticated/dashboard/galerie': typeof AuthenticatedDashboardGalerieRoute
+  '/_authenticated/dashboard/medias': typeof AuthenticatedDashboardMediasRoute
   '/_authenticated/dashboard/menu': typeof AuthenticatedDashboardMenuRoute
   '/_authenticated/dashboard/messaging': typeof AuthenticatedDashboardMessagingRoute
   '/_authenticated/dashboard/paiements': typeof AuthenticatedDashboardPaiementsRoute
@@ -373,6 +383,7 @@ export interface FileRouteTypes {
     | '/dashboard/cuisine'
     | '/dashboard/facturation'
     | '/dashboard/galerie'
+    | '/dashboard/medias'
     | '/dashboard/menu'
     | '/dashboard/messaging'
     | '/dashboard/paiements'
@@ -408,6 +419,7 @@ export interface FileRouteTypes {
     | '/dashboard/cuisine'
     | '/dashboard/facturation'
     | '/dashboard/galerie'
+    | '/dashboard/medias'
     | '/dashboard/menu'
     | '/dashboard/messaging'
     | '/dashboard/paiements'
@@ -445,6 +457,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/cuisine'
     | '/_authenticated/dashboard/facturation'
     | '/_authenticated/dashboard/galerie'
+    | '/_authenticated/dashboard/medias'
     | '/_authenticated/dashboard/menu'
     | '/_authenticated/dashboard/messaging'
     | '/_authenticated/dashboard/paiements'
@@ -647,6 +660,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardGalerieRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/medias': {
+      id: '/_authenticated/dashboard/medias'
+      path: '/medias'
+      fullPath: '/dashboard/medias'
+      preLoaderRoute: typeof AuthenticatedDashboardMediasRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/menu': {
       id: '/_authenticated/dashboard/menu'
       path: '/menu'
@@ -735,6 +755,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardCuisineRoute: typeof AuthenticatedDashboardCuisineRoute
   AuthenticatedDashboardFacturationRoute: typeof AuthenticatedDashboardFacturationRoute
   AuthenticatedDashboardGalerieRoute: typeof AuthenticatedDashboardGalerieRoute
+  AuthenticatedDashboardMediasRoute: typeof AuthenticatedDashboardMediasRoute
   AuthenticatedDashboardMenuRoute: typeof AuthenticatedDashboardMenuRoute
   AuthenticatedDashboardMessagingRoute: typeof AuthenticatedDashboardMessagingRoute
   AuthenticatedDashboardPaiementsRoute: typeof AuthenticatedDashboardPaiementsRoute
@@ -759,6 +780,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardFacturationRoute:
       AuthenticatedDashboardFacturationRoute,
     AuthenticatedDashboardGalerieRoute: AuthenticatedDashboardGalerieRoute,
+    AuthenticatedDashboardMediasRoute: AuthenticatedDashboardMediasRoute,
     AuthenticatedDashboardMenuRoute: AuthenticatedDashboardMenuRoute,
     AuthenticatedDashboardMessagingRoute: AuthenticatedDashboardMessagingRoute,
     AuthenticatedDashboardPaiementsRoute: AuthenticatedDashboardPaiementsRoute,

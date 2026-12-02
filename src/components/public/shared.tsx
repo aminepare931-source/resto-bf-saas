@@ -40,6 +40,8 @@ export type PublicRestaurant = {
   about_text?: string | null;
   primary_color?: string | null;
   font_family?: string | null;
+  /** Médias personnalisés des templates : { "premium-motion/cafe/convive.webp": "<chemin storage>" } */
+  template_media?: Record<string, string> | null;
   social_links?: { facebook?: string; instagram?: string; tiktok?: string } | null;
 };
 

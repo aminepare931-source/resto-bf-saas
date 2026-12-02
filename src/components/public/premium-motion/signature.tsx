@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { m as mu, isOverridden } from "@/lib/template-media";
 import type { CSSProperties, ReactNode } from "react";
 import { AnimatePresence, motion, useMotionTemplate, useScroll, useTransform } from "motion/react";
 import type { MotionValue } from "motion/react";
@@ -75,8 +76,8 @@ function palette(light: boolean): Palette {
 
 function Video({ src, poster, className }: { src: string; poster: string; className?: string }) {
   const reduced = useReducedMotion();
-  if (reduced) return <img className={className} src={poster} alt="" />;
-  return <video className={className} src={src} poster={poster} autoPlay muted loop playsInline preload="auto" aria-hidden />;
+  if (reduced) return poster ? <img className={className} src={mu(poster)} alt="" /> : <span className={className} />;
+  return <video className={className} src={mu(src)} poster={isOverridden(src) ? undefined : mu(poster)} autoPlay muted loop playsInline preload="auto" aria-hidden />;
 }
 
 function Ornament({ className }: { className?: string }) {
@@ -238,7 +239,7 @@ function SgHero({ c }: { c: HomeCtx }) {
           </motion.div>
           <span className="sg-arch-line" aria-hidden />
           <motion.div className="sg-arch sg-arch-small" style={{ y: ySmall }} initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: d + 0.6, duration: 1.1, ease: [0.16, 1, 0.3, 1] }}>
-            <img src={P.convive} alt="" style={{ objectPosition: "50% 30%" }} />
+            <img src={mu(P.convive)} alt="" style={{ objectPosition: "50% 30%" }} />
           </motion.div>
           <Ring />
         </div>
@@ -407,7 +408,7 @@ function Bar({ reduced }: { reduced: boolean }) {
             </motion.div>
           </motion.div>
           <motion.div className="sg-bar-ph" style={{ y: y2, rotate: rot }}>
-            <img src={P.vin} alt="" loading="lazy" />
+            <img src={mu(P.vin)} alt="" loading="lazy" />
           </motion.div>
         </div>
       </div>
@@ -428,7 +429,7 @@ function Cave({ reduced }: { reduced: boolean }) {
   return (
     <section ref={ref} className="sg-cave" style={{ height: reduced ? "auto" : "230vh" }}>
       <div className="sg-cave-stick">
-        <motion.img className="sg-cave-img" src={P.cave} alt="Cave à vin" style={{ scale }} />
+        <motion.img className="sg-cave-img" src={mu(P.cave)} alt="Cave à vin" style={{ scale }} />
         {!reduced && <motion.div className="sg-cave-mask" style={{ background: mask }} />}
         <motion.div className="sg-cave-t" style={reduced ? undefined : { opacity: tOp, y: tY }}>
           <Kicker>La cave</Kicker>
@@ -454,7 +455,7 @@ function Chef({ stats, reduced }: { stats: HomeCtx["stats"]; reduced: boolean })
     <section ref={ref} className="sg-chef">
       <motion.div className="sg-chef-ph" initial="hide" whileInView="show" viewport={{ once: true, amount: 0.2 }}>
         <motion.div className="sg-clip" variants={reduced ? NOCLIP : CLIP_RIGHT}>
-          <motion.img src={P.chef} alt="Le chef dresse une assiette" style={{ y, scale: 1.18 }} loading="lazy" />
+          <motion.img src={mu(P.chef)} alt="Le chef dresse une assiette" style={{ y, scale: 1.18 }} loading="lazy" />
         </motion.div>
       </motion.div>
       <div className="sg-chef-t">
@@ -533,7 +534,7 @@ function Final({ restaurant, waHref }: { restaurant: TemplateProps["restaurant"]
       <div className="sg-final-in">
         <motion.div className="sg-final-arch" initial="hide" whileInView="show" viewport={{ once: true, amount: 0.2 }}>
           <motion.div className="sg-clip" variants={CLIP_UP}>
-            <img src={P.table} alt="Table dressée aux chandelles" loading="lazy" />
+            <img src={mu(P.table)} alt="Table dressée aux chandelles" loading="lazy" />
           </motion.div>
         </motion.div>
         <div className="sg-final-t">
@@ -688,7 +689,7 @@ function SgResa({ restaurant, theme, waHref, reduced }: { restaurant: TemplatePr
       <section id="reservation" ref={ref} className="sg-rs">
         <div className="sg-rs-l">
           <div className="sg-rs-stick">
-            <motion.img src={P.table} alt="" style={{ y: imgY, scale: 1.12 }} />
+            <motion.img src={mu(P.table)} alt="" style={{ y: imgY, scale: 1.12 }} />
             <span className="sg-rs-shade" />
             <div className="sg-rs-t">
               <Kicker>Réservation</Kicker>

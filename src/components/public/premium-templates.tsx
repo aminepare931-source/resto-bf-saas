@@ -14,6 +14,7 @@ import {
   groupByCategory,
 } from "./shared";
 import { useCart } from "./CartContext";
+import { m as mu } from "@/lib/template-media";
 import { KindBackdrop, KindGallery, KindHero, KindMenu, KindStrip, KIND_COPY, KIND_CSS, type KCtx } from "./standard-kinds";
 import { Reveal } from "@/components/landing/Reveal";
 import {
@@ -592,10 +593,10 @@ function PremiumRestaurantTemplate({
   config: baseConfig,
   view,
 }: TemplateProps & { config: PremiumConfig }) {
-  const config = useMemo(
-    () => applyBrand(baseConfig, restaurant.primary_color, restaurant.font_family),
-    [baseConfig, restaurant.primary_color, restaurant.font_family],
-  );
+  const config = useMemo(() => {
+    const c = applyBrand(baseConfig, restaurant.primary_color, restaurant.font_family);
+    return { ...c, background: mu(c.background) };
+  }, [baseConfig, restaurant.primary_color, restaurant.font_family]);
   const brandFont =
     restaurant.font_family?.trim() && FONT_RE.test(restaurant.font_family.trim())
       ? restaurant.font_family.trim()
