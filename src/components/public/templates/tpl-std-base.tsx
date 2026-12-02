@@ -69,6 +69,10 @@ type View = "home" | "menu" | "reserve" | "reviews" | "about";
 
 function resolveView(view: string | null | undefined): View {
   if (view === "menu" || view === "reserve" || view === "reviews" || view === "about") return view;
+  // alias des autres templates : liens partagés et menus communs
+  if (view === "reservation") return "reserve";
+  if (view === "avis" || view === "galerie") return "reviews";
+  if (view === "experience" || view === "localisation") return "about";
   return "home";
 }
 
@@ -191,7 +195,7 @@ export function StdTemplate({
           boxShadow: p.light ? "0 1px 0 rgba(0,0,0,0.06)" : "0 1px 8px rgba(0,0,0,0.18)",
         }}
       >
-        <div className="h-16 px-5 max-w-3xl mx-auto flex items-center justify-between gap-3">
+        <div className="h-16 px-5 max-w-3xl md:max-w-5xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div
               className="w-9 h-9 rounded-full grid place-items-center shrink-0 overflow-hidden"
@@ -233,7 +237,7 @@ export function StdTemplate({
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-5 pt-20 flex flex-col gap-10">
+      <main className="max-w-3xl md:max-w-5xl mx-auto px-5 pt-20 flex flex-col gap-10">
         {/* ============ ACCUEIL ============ */}
         {activeView === "home" && (
           <>
@@ -378,12 +382,12 @@ export function StdTemplate({
                     Tout voir <ArrowRight className="w-3.5 h-3.5" />
                   </a>
                 </div>
-                <div className="std-snap flex gap-4 overflow-x-auto -mx-5 px-5 pb-2 snap-x snap-mandatory">
+                <div className="std-snap flex gap-4 overflow-x-auto -mx-5 px-5 pb-2 snap-x snap-mandatory md:grid md:grid-cols-3 md:overflow-visible md:mx-0 md:px-0">
                   {signatures.map((d) => (
                     <button
                       key={d.id}
                       onClick={() => setOpenDish(d)}
-                      className="snap-start shrink-0 w-[270px] rounded-2xl overflow-hidden shadow-lg text-left flex flex-col"
+                      className="snap-start shrink-0 w-[270px] md:w-auto rounded-2xl overflow-hidden shadow-lg text-left flex flex-col"
                       style={{ background: p.surfaceHigh }}
                     >
                       <div
@@ -404,7 +408,9 @@ export function StdTemplate({
                               background: `linear-gradient(135deg, ${p.surface}, ${p.surfaceHigh})`,
                             }}
                           >
-                            <UtensilsCrossed className="w-9 h-9 opacity-60" />
+                            <span className="text-6xl font-semibold opacity-70" style={serif}>
+                              {d.name.trim().charAt(0).toUpperCase()}
+                            </span>
                           </div>
                         )}
                         <span
@@ -440,13 +446,13 @@ export function StdTemplate({
                   kicker="Explorer"
                   title="La carte en un coup d'œil"
                 />
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   {categoryTiles.map((c) => (
                     <a
                       key={c.name}
                       href={buildViewHref("menu")}
                       className="std-press relative h-28 rounded-2xl overflow-hidden flex items-end p-3.5 shadow-md"
-                      style={{ background: p.surfaceHigh }}
+                      style={{ background: `linear-gradient(135deg, ${p.container}, ${p.surfaceHigh})` }}
                     >
                       {c.image && (
                         <StorageImage
@@ -599,11 +605,11 @@ export function StdTemplate({
                     Tous les avis <ArrowRight className="w-3.5 h-3.5" />
                   </a>
                 </div>
-                <div className="std-snap flex gap-3 overflow-x-auto -mx-5 px-5 pb-2 snap-x snap-mandatory">
+                <div className="std-snap flex gap-3 overflow-x-auto -mx-5 px-5 pb-2 snap-x snap-mandatory md:grid md:grid-cols-3 md:overflow-visible md:mx-0 md:px-0">
                   {reviews.slice(0, 5).map((r) => (
                     <article
                       key={r.id}
-                      className="snap-start shrink-0 w-[260px] rounded-2xl p-4 flex flex-col gap-2.5 shadow-md"
+                      className="snap-start shrink-0 w-[260px] md:w-auto rounded-2xl p-4 flex flex-col gap-2.5 shadow-md"
                       style={{ background: p.surface }}
                     >
                       <div className="flex items-center gap-2.5">
@@ -1109,7 +1115,7 @@ function BottomNav({
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
       }}
     >
-      <div className="max-w-3xl mx-auto h-20 px-1 flex items-center justify-around">
+      <div className="max-w-3xl md:max-w-5xl mx-auto h-20 px-1 flex items-center justify-around">
         {item("home", "Accueil", <Home className="w-[22px] h-[22px]" />)}
         {item("menu", "La carte", <UtensilsCrossed className="w-[22px] h-[22px]" />)}
         {canReserve ? (
