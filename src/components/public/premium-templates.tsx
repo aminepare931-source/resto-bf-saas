@@ -14,6 +14,7 @@ import {
   groupByCategory,
 } from "./shared";
 import { useCart } from "./CartContext";
+import { KindBackdrop, KindGallery, KindHero, KindMenu, KindStrip, KIND_COPY, KIND_CSS, type KCtx } from "./standard-kinds";
 import { Reveal } from "@/components/landing/Reveal";
 import {
   Search,
@@ -645,6 +646,38 @@ function PremiumRestaurantTemplate({
       )}`
     : null;
 
+  const buildHref = (target: string) => {
+    if (typeof window === "undefined") return "#";
+    const params = new URLSearchParams(window.location.search);
+    params.set("view", target);
+    return `${window.location.pathname}?${params.toString()}`;
+  };
+  const kctx: KCtx = {
+    cfg: config,
+    name: restaurant.name,
+    cuisine: restaurant.cuisine ?? null,
+    city: restaurant.city,
+    description: restaurant.description ?? null,
+    rating: rating ?? 0,
+    count: reviews.length,
+    waHref,
+    href: buildHref,
+    heroDish,
+    signatures,
+    available,
+    filtered,
+    categories,
+    category,
+    setCategory,
+    query: searchQuery,
+    setQuery: setSearchQuery,
+    open: setOpenDish,
+    add: cart ? (id: string) => cart.addItem(id) : null,
+    gallery,
+    lightbox: setActiveLightboxIndex,
+  };
+  const copy = KIND_COPY[config.kind];
+
   const theme: Theme = {
     bg: config.bg,
     surface: config.surface,
@@ -684,75 +717,11 @@ function PremiumRestaurantTemplate({
         return (
           <section className="premium-section">
             <PremiumHeading
-              eyebrow="Carte Gourmande"
-              title="Notre Menu Gastronomique"
+              eyebrow={copy.menuEyebrow}
+              title={copy.menuTitle}
               subtitle={`${restaurant.cuisine ?? "Cuisine d'Exception"} · ${restaurant.city}`}
             />
-
-            {/* Search Bar */}
-            <div className="premium-search-box">
-              <Search className="premium-search-icon" />
-              <input
-                type="text"
-                placeholder="Rechercher un plat, une boisson, un ingrédient..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              {searchQuery && (
-                <button onClick={() => setSearchQuery("")} className="premium-search-clear">
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-
-            {/* Category tabs */}
-            <div className="premium-tabs">
-              {categories.map((cat) => {
-                const count =
-                  cat === "Tout"
-                    ? available.length
-                    : available.filter((i) => i.category === cat).length;
-                return (
-                  <button
-                    key={cat}
-                    className={cat === category ? "active" : ""}
-                    onClick={() => setCategory(cat)}
-                  >
-                    <span>{cat}</span>
-                    <small>({count})</small>
-                  </button>
-                );
-              })}
-            </div>
-
-            <Reveal as="div" className="premium-menu-grid">
-              {filtered.map((dish) => (
-                <TiltCard3D key={dish.id} onClick={() => setOpenDish(dish)}>
-                  <article style={{ height: "100%" }}>
-                    <div>
-                      <small>{dish.category}</small>
-                      <h3>{dish.name}</h3>
-                      {dish.description && <p>{dish.description}</p>}
-                    </div>
-                    <footer>
-                      <strong>{fmtPrice(dish.price)}</strong>
-                      {cart && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            cart.addItem(dish.id);
-                            toast.success(`${dish.name} ajouté au panier !`);
-                          }}
-                          style={{ cursor: "pointer" }}
-                        >
-                          Commander
-                        </button>
-                      )}
-                    </footer>
-                  </article>
-                </TiltCard3D>
-              ))}
-            </Reveal>
+            <KindMenu c={kctx} />
           </section>
         );
 
@@ -817,40 +786,11 @@ function PremiumRestaurantTemplate({
         return (
           <section className="premium-section">
             <PremiumHeading
-              eyebrow="Immersion Visuelle"
-              title="Ambiance, Salle & Plats Signatures"
-              subtitle="Chaque plat et chaque espace de notre établissement en haute définition."
+              eyebrow={copy.galEyebrow}
+              title={copy.galTitle}
+              subtitle="Cliquez sur une photo pour l'agrandir en plein écran."
             />
-            <Reveal as="div" className="premium-gallery">
-              {(gallery.length
-                ? gallery.slice(0, 12)
-                : [{ id: "bg", image_url: config.background, caption: restaurant.name }]
-              ).map((photo, idx) => (
-                <figure
-                  key={photo.id ?? idx}
-                  onClick={() => setActiveLightboxIndex(idx)}
-                  className="cursor-pointer group relative overflow-hidden rounded-xl border border-white/10"
-                >
-                  {photo.image_url.startsWith("/") ? (
-                    <img loading="lazy" decoding="async"
-                      src={photo.image_url}
-                      alt={photo.caption ?? restaurant.name}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                    />
-                  ) : (
-                    <StorageImage
-                      path={photo.image_url}
-                      alt={photo.caption ?? restaurant.name}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                    />
-                  )}
-                  <div className="premium-gallery-overlay">
-                    <Maximize2 className="w-6 h-6 text-white" />
-                  </div>
-                  {photo.caption && <figcaption>{photo.caption}</figcaption>}
-                </figure>
-              ))}
-            </Reveal>
+            <KindGallery c={kctx} max={12} />
           </section>
         );
 
@@ -945,15 +885,13 @@ function PremiumRestaurantTemplate({
         />
       )}
       <style>{PREMIUM_CSS}</style>
+      <style>{KIND_CSS}</style>
 
       {/* DYNAMIC EMBER PARTICLES */}
-      <EmberParticleCanvas color={config.accent} />
+      {config.kind === "feu" && <EmberParticleCanvas color={config.accent} />}
 
       {/* BACKGROUND DRIFT & AMBIANCE GLOW */}
-      <div className="premium-bg" aria-hidden>
-        <img src={config.background} alt="" />
-        <span />
-      </div>
+      <KindBackdrop kind={config.kind} bg={config.background} />
 
       {/* TOP NAVIGATION BAR */}
       <header className="premium-nav">
@@ -1039,185 +977,17 @@ function PremiumRestaurantTemplate({
           renderDedicatedView()
         ) : (
           <>
-            {/* HERO SECTION WITH 3D PLATTER */}
-            <section id="accueil" className="premium-hero">
-              <div className="premium-hero-copy">
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 border border-[#f0d48a]/40 text-xs font-black text-[#f0d48a] mb-4">
-                  <span>{restaurant.cuisine ?? config.capsule}</span>
-                </div>
+            <KindHero c={kctx} />
 
-                <h1>{restaurant.name}</h1>
-                <p className="premium-lead">{restaurant.description ?? config.subtitle}</p>
+            <KindStrip kind={config.kind} />
 
-                <div className="premium-actions">
-                  <a href={buildViewHref("reservation")} className="premium-btn-main">
-                    <span>Réserver Votre Table</span>
-                  </a>
-                  <a href={buildViewHref("menu")} className="premium-btn-sec">
-                    <span>Voir la Carte</span>
-                  </a>
-                  {waHref && (
-                    <a
-                      href={waHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="premium-btn-wa"
-                    >
-                      <MessageSquare className="w-4 h-4 text-emerald-400" />
-                      <span>Commander WhatsApp</span>
-                    </a>
-                  )}
-                </div>
-              </div>
-
-              {/* 3D INTERACTIVE HERO STAGE / PANEL */}
-              <div className="flex flex-col gap-6">
-                <Interactive3DPlatterHero
-                  dish={heroDish}
-                  config={config}
-                  onClick={() => heroDish && setOpenDish(heroDish)}
-                />
-
-                <aside className="premium-hero-panel">
-                  <TiltCard3D>
-                    <div>
-                      <span>{available.length}</span>
-                      <small>Plats Signatures</small>
-                    </div>
-                  </TiltCard3D>
-                  <TiltCard3D>
-                    <div>
-                      <span>{rating ? rating.toFixed(1) : "5.0"}★</span>
-                      <small>Excellence Client</small>
-                    </div>
-                  </TiltCard3D>
-                  <TiltCard3D>
-                    <div>
-                      <span>VIP</span>
-                      <small>Service Sur Mesure</small>
-                    </div>
-                  </TiltCard3D>
-                </aside>
-              </div>
-            </section>
-
-            {/* FEATURE HIGHLIGHT STRIP */}
-            <section className="premium-strip" aria-label="Points forts">
-              {[
-                { I: QrCode, t: "Scan QR Code", d: "Lien partageable & QR table direct" },
-                { I: Calendar, t: "Réservation VIP", d: "Formulaire fluide avec choix d'ambiance" },
-                { I: Zap, t: "Commandes Directes", d: "Connexion temps réel cuisine & serveurs" },
-                { I: Star, t: "Avis Vérifiés", d: "Preuve sociale & notes garanties" },
-                { I: Images, t: "Galerie HD", d: "Photos immersives de la salle" },
-                { I: Martini, t: "Salons Privés", d: "Privatisation, anniversaire & business" },
-              ].map((f) => (
-                <TiltCard3D key={f.t}>
-                  <article style={{ height: "100%" }}>
-                    <b>
-                      <f.I className="w-6 h-6" style={{ color: "var(--pr-accent)" }} />
-                    </b>
-                    <strong>{f.t}</strong>
-                    <span>{f.d}</span>
-                  </article>
-                </TiltCard3D>
-              ))}
-            </section>
-
-            {/* SIGNATURE DISHES & MENU SECTION */}
             <section id="menu" className="premium-section">
               <PremiumHeading
-                eyebrow="Sélection Gastronomique"
-                title="Plats & Spécialités du Chef"
+                eyebrow={copy.menuEyebrow}
+                title={copy.menuTitle}
                 subtitle={`${restaurant.cuisine ?? "Cuisine d'Exception"} · ${restaurant.city}`}
               />
-
-              {/* SIGNATURE CARDS CAROUSEL / GRID */}
-              {signatures.length > 0 && (
-                <div className="mb-12">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-xs font-black uppercase tracking-widest text-[#f0d48a] flex items-center gap-2">
-                      <Crown className="w-4 h-4 text-[#d4a853]" />
-                      <span>Incontournables de la Maison</span>
-                    </h3>
-                  </div>
-
-                  <Reveal as="div" className="premium-signatures">
-                    {signatures.map((dish) => (
-                      <SignatureCard
-                        key={dish.id}
-                        dish={dish}
-                        config={config}
-                        onClick={() => setOpenDish(dish)}
-                      />
-                    ))}
-                  </Reveal>
-                </div>
-              )}
-
-              {/* SEARCH + CATEGORY FILTER TABS */}
-              <div className="premium-search-box mb-6">
-                <Search className="premium-search-icon" />
-                <input
-                  type="text"
-                  placeholder="Rechercher un plat, une boisson, un ingrédient..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                {searchQuery && (
-                  <button onClick={() => setSearchQuery("")} className="premium-search-clear">
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-
-              <div className="premium-tabs">
-                {categories.map((cat) => {
-                  const count =
-                    cat === "Tout"
-                      ? available.length
-                      : available.filter((i) => i.category === cat).length;
-                  return (
-                    <button
-                      key={cat}
-                      className={cat === category ? "active" : ""}
-                      onClick={() => setCategory(cat)}
-                    >
-                      <span>{cat}</span>
-                      <small>({count})</small>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* DISH GRID WITH 3D TILT */}
-              <Reveal as="div" className="premium-menu-grid">
-                {filtered.map((dish) => (
-                  <TiltCard3D key={dish.id} onClick={() => setOpenDish(dish)}>
-                    <article style={{ height: "100%" }}>
-                      <div>
-                        <small>{dish.category}</small>
-                        <h3>{dish.name}</h3>
-                        {dish.description && <p>{dish.description}</p>}
-                      </div>
-                      <footer>
-                        <strong>{fmtPrice(dish.price)}</strong>
-                        {cart && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              cart.addItem(dish.id);
-                              toast.success(`${dish.name} ajouté au panier !`);
-                            }}
-                            style={{ cursor: "pointer" }}
-                          >
-                            Commander
-                          </button>
-                        )}
-                      </footer>
-                    </article>
-                  </TiltCard3D>
-                ))}
-              </Reveal>
+              <KindMenu c={kctx} />
             </section>
 
             {/* EXPERIENCE & VIP SECTION */}
@@ -1278,40 +1048,11 @@ function PremiumRestaurantTemplate({
             {/* GALLERY SHOWCASE */}
             <section id="galerie" className="premium-section">
               <PremiumHeading
-                eyebrow="Galerie Photographique"
-                title="Cadre, Cuisine & Instants Chaleureux"
+                eyebrow={copy.galEyebrow}
+                title={copy.galTitle}
                 subtitle="Cliquez sur une photo pour l'agrandir en plein écran."
               />
-              <Reveal as="div" className="premium-gallery">
-                {(gallery.length
-                  ? gallery.slice(0, 8)
-                  : [{ id: "bg", image_url: config.background, caption: restaurant.name }]
-                ).map((photo, idx) => (
-                  <figure
-                    key={photo.id ?? idx}
-                    onClick={() => setActiveLightboxIndex(idx)}
-                    className="cursor-pointer group relative overflow-hidden rounded-xl border border-white/10"
-                  >
-                    {photo.image_url.startsWith("/") ? (
-                      <img loading="lazy" decoding="async"
-                        src={photo.image_url}
-                        alt={photo.caption ?? restaurant.name}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                      />
-                    ) : (
-                      <StorageImage
-                        path={photo.image_url}
-                        alt={photo.caption ?? restaurant.name}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                      />
-                    )}
-                    <div className="premium-gallery-overlay">
-                      <Maximize2 className="w-6 h-6 text-white" />
-                    </div>
-                    {photo.caption && <figcaption>{photo.caption}</figcaption>}
-                  </figure>
-                ))}
-              </Reveal>
+              <KindGallery c={kctx} max={8} />
             </section>
 
             {/* RESERVATION CTA (compact — le formulaire complet vit sur la page réservation) */}
@@ -1319,12 +1060,12 @@ function PremiumRestaurantTemplate({
               <div className="premium-reservation-inner premium-cta-inner">
                 <PremiumHeading
                   eyebrow="Réservation de Table"
-                  title="Réservez Votre Table en Quelques Clics"
+                  title={copy.resaTitle}
                   subtitle="Date, heure et nombre de couverts : la page réservation s'ouvre en un clic."
                 />
                 <a href={buildViewHref("reservation")} className="premium-btn-main premium-cta-btn">
                   <Calendar className="w-4 h-4" />
-                  <span>Réserver maintenant</span>
+                  <span>{copy.resaBtn}</span>
                 </a>
               </div>
             </section>
@@ -1333,7 +1074,7 @@ function PremiumRestaurantTemplate({
             <section id="avis" className="premium-section">
               <PremiumHeading
                 eyebrow="Appréciations & Avis"
-                title="Ce que Pensent nos Gourmets"
+                title={copy.avisTitle}
                 subtitle="La satisfaction de nos clients est notre meilleure distinction."
               />
               <ReviewList reviews={reviews} theme={theme} />
