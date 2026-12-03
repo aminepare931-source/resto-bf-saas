@@ -13,6 +13,7 @@ import {
 import {
   ArrowRight,
   CalendarDays,
+  CreditCard,
   Check,
   CheckCircle2,
   Copy,
@@ -1144,13 +1145,27 @@ export function PageHero({
 
 /* ---------- Page Menu ---------- */
 
+function OnlinePayChip({ restaurant }: { restaurant: TemplateProps["restaurant"] }) {
+  if ((restaurant as { online_payments_enabled?: boolean }).online_payments_enabled !== true) return null;
+  return (
+    <p className="ff-onpay-chip">
+      <CreditCard size={18} />
+      <span>
+        <b>Payez en ligne</b> depuis votre téléphone : Orange Money, Moov, Wave ou carte.
+      </span>
+    </p>
+  );
+}
+
 function MenuPage({
   menu,
   onOpen,
   onAdd,
   poppedId,
   canAdd,
+  restaurant,
 }: {
+  restaurant: TemplateProps["restaurant"];
   menu: PublicMenuItem[];
   onOpen: (d: PublicMenuItem, pt: Pt) => void;
   onAdd: (d: PublicMenuItem) => void;
@@ -1190,6 +1205,7 @@ function MenuPage({
         photo={`${IMG}/plat.webp`}
       />
       <section className="ff-section ff-mpage">
+        {canAdd && <OnlinePayChip restaurant={restaurant} />}
         <div className="ff-toolbar">
           <label className="ff-search">
             <Search size={18} />
@@ -1380,6 +1396,7 @@ function StoryPage({
         <h2 className="ff-h2">
           <Line>Prêt à craquer ?</Line>
         </h2>
+        <OnlinePayChip restaurant={restaurant} />
         <div className="ff-band-cta">
           <a className="ff-btn ff-btn-yellow ff-btn-lg" href={viewHref("menu")}>
             Commander <ArrowRight size={18} />
@@ -2107,7 +2124,22 @@ function FastfoodOrder({
                     </ul>
                   )}
 
-                  {o.paymentInfo && o.paymentInfo.status !== "confirmed" && (
+                  {o.onlineEnabled && !o.paidOnline && o.orderStatus !== "cancelled" && o.paymentInfo?.status !== "confirmed" && (
+                    <div className="ff-onpay">
+                      <b>Payez maintenant, sans attendre</b>
+                      <p>Orange Money, Moov, Wave ou carte bancaire. Votre commande est validée tout de suite.</p>
+                      <button className="ff-btn ff-btn-yellow ff-btn-lg" onClick={o.payOnline} disabled={o.payingOnline}>
+                        <CreditCard size={18} /> {o.payingOnline ? "Redirection…" : `Payer ${fcfa(o.total)}`}
+                      </button>
+                    </div>
+                  )}
+                  {o.paidOnline && (
+                    <div className="ff-pay ok">
+                      <CheckCircle2 size={18} /> <b>Paiement en ligne reçu, merci !</b>
+                    </div>
+                  )}
+
+                  {!o.paidOnline && o.paymentInfo && o.paymentInfo.status !== "confirmed" && (
                     <div className="ff-pay">
                       {o.paymentInfo.status === "pending" ? (
                         <>
@@ -2164,6 +2196,11 @@ function FastfoodOrder({
                   </motion.strong>
                 </AnimatePresence>
               </div>
+              {o.onlineEnabled && (
+                <p className="ff-ticket-online">
+                  <CreditCard size={14} /> Paiement en ligne disponible après l'envoi
+                </p>
+              )}
               {phase === 0 && (
                 <button className="ff-btn ff-btn-red ff-btn-lg ff-ticket-cta" disabled={o.lines.length === 0} onClick={() => setStep(1)}>
                   Continuer <ArrowRight size={18} />
@@ -2892,7 +2929,7 @@ export function FastfoodShell({ restaurant, menu, reviews, gallery, videos, view
         <motion.div key={current} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: current === "accueil" ? 0 : 0.35 }}>
           {current === "accueil" &&
             skin.home({ restaurant, menu: available, reviews, rating, videos: videos ?? [], reduced, canAdd, poppedId, theme, light, waHref, head, hl, tail, sub, about, wall, ticker, stats, onOpen: (d, pt) => setOpenDish({ dish: d, pt }), onAdd, onVideo: () => setVideo(true), visit })}
-          {current === "menu" && <MenuPage menu={menu} onOpen={(d, pt) => setOpenDish({ dish: d, pt })} onAdd={onAdd} poppedId={poppedId} canAdd={canAdd} />}
+          {current === "menu" && <MenuPage restaurant={restaurant} menu={menu} onOpen={(d, pt) => setOpenDish({ dish: d, pt })} onAdd={onAdd} poppedId={poppedId} canAdd={canAdd} />}
           {current === "experience" && skin.story({ restaurant, about, stats, reduced, visit })}
           {current === "galerie" && <GalleryPage photos={wall} videos={videos ?? []} reduced={reduced} />}
           {current === "avis" && <ReviewsPage restaurant={restaurant} reviews={reviews} theme={theme} light={light} />}
@@ -2966,6 +3003,11 @@ export function FastfoodShell({ restaurant, menu, reviews, gallery, videos, view
 
       <FloatingWhatsApp href={waHref} accent="#25d366" ink="#ffffff" />
 
+      {canAdd && !order.open && order.onlineEnabled && (
+        <div className="ff-onpay-float">
+          <CreditCard size={15} /> Paiement en ligne disponible
+        </div>
+      )}
       {canAdd && !order.open && (
         <CartPill count={order.count} total={order.total} tracking={!!order.lastOrderId && order.count === 0} status={order.orderStatus} onOpen={() => order.setOpen(true)} />
       )}
@@ -3536,6 +3578,15 @@ html:has(.ff), body:has(.ff) { overflow-x: clip !important; }
 .ff-hist { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 6px; font-size: .86rem; }
 .ff-hist li { display: flex; justify-content: space-between; padding: 8px 14px; border-radius: 10px; background: var(--ff-surface); }
 .ff-hist small { color: var(--ff-muted); }
+.ff-onpay { padding: 22px; border-radius: 20px; border: 2px solid var(--ff-yellow); background: color-mix(in srgb, var(--ff-yellow) 14%, transparent); display: grid; gap: 10px; justify-items: start; box-shadow: 0 10px 30px color-mix(in srgb, var(--ff-yellow) 22%, transparent); }
+.ff-onpay b { font-size: 1.15rem; }
+.ff-onpay p { margin: 0; color: var(--ff-muted); line-height: 1.55; font-size: .92rem; }
+.ff-onpay .ff-btn { width: 100%; justify-content: center; }
+.ff-onpay-float { position: fixed; z-index: 69; left: 20px; bottom: 78px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--ff-yellow); color: #1a1100; font-weight: 700; font-size: .78rem; box-shadow: 0 10px 28px -8px rgba(0,0,0,.5); }
+.ff-onpay-chip { display: flex; align-items: center; gap: 10px; margin: 0 auto 18px; width: fit-content; max-width: 100%; padding: 10px 16px; border-radius: 999px; border: 1.5px solid var(--ff-yellow); background: color-mix(in srgb, var(--ff-yellow) 12%, transparent); color: var(--ff-text); font-size: .88rem; line-height: 1.35; }
+.ff-onpay-chip svg { flex: none; color: var(--ff-yellow); }
+.ff-band .ff-onpay-chip { margin-bottom: 22px; }
+.ff-ticket-online { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: .78rem; opacity: .85; }
 .ff-pay { padding: 20px; border-radius: 20px; border: 1.5px solid var(--ff-yellow); background: color-mix(in srgb, var(--ff-yellow) 10%, transparent); display: grid; gap: 10px; justify-items: start; }
 .ff-pay p { margin: 0; color: var(--ff-muted); line-height: 1.6; font-size: .92rem; }
 .ff-pay code { font-weight: 800; color: var(--ff-text); background: var(--ff-surface); padding: 2px 8px; border-radius: 6px; }

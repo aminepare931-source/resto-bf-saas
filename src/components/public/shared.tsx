@@ -34,6 +34,7 @@ export type PublicRestaurant = {
   template: string | null;
   logo_url: string | null;
   offers_delivery?: boolean;
+  online_payments_enabled?: boolean;
   /** Personnalisation (contenu & branding) */
   hero_title?: string | null;
   hero_subtitle?: string | null;
