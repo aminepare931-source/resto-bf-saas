@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { usePlanAccess } from "@/lib/plans";
 import { startOrderPayment, refreshOrderPayment } from "@/lib/payments.functions";
 import type { PublicMenuItem, PublicRestaurant } from "./shared";
 import { orderSchema, firstZodError, type OrderItem } from "@/lib/validation";
@@ -107,7 +108,9 @@ export function useOrderFlow({
   const [claimingPayment, setClaimingPayment] = useState(false);
   const [paidOnline, setPaidOnline] = useState(false);
   const [payingOnline, setPayingOnline] = useState(false);
-  const onlineEnabled = (restaurant as any).online_payments_enabled === true;
+  const planAccess = usePlanAccess(restaurant.plan);
+  const onlineEnabled =
+    (restaurant as any).online_payments_enabled === true && planAccess.has("paiement-en-ligne");
   const [statusHistory, setStatusHistory] = useState<Array<{ status: string; time: Date }>>([]);
 
   // Reprendre le suivi d'une commande en cours si la page est rafraîchie

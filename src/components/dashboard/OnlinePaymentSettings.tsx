@@ -43,7 +43,10 @@ export function OnlinePaymentSettings() {
             .eq("kind", "order")
             .eq("collected_by", "platform")
             .eq("status", "paid"),
-          supabase.from("restaurant_payouts" as never).select("amount"),
+          supabase
+            .from("restaurant_payouts" as never)
+            .select("amount")
+            .neq("status", "failed"),
         ]);
         setBalance({
           collected: ((pays as any[]) ?? []).reduce(
@@ -134,7 +137,7 @@ export function OnlinePaymentSettings() {
       {status.configured && status.mode === "platform" && (
         <div className="mt-3 space-y-3">
           <p className="text-sm">
-            Vos paiements sont reversés sur votre {methodLabel}{" "}
+            Chaque paiement est reversé automatiquement sur votre {methodLabel}{" "}
             <strong>{status.payoutPhone}</strong>.
           </p>
           {balance && (
@@ -215,8 +218,8 @@ export function OnlinePaymentSettings() {
             {busy ? "Activation..." : "Activer le paiement en ligne"}
           </button>
           <p className="text-xs text-muted-foreground">
-            RestoBF encaisse les paiements de vos clients puis vous les reverse. Vous suivez ici ce
-            qui vous est dû.
+            RestoBF encaisse le paiement de vos clients puis vous le reverse automatiquement, tout
+            de suite. Vous suivez ici ce qui vous a été versé.
           </p>
 
           <button

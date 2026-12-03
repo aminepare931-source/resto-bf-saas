@@ -359,6 +359,16 @@ export const FEATURE_REGISTRY: FeatureDef[] = [
     status: "soon",
   },
   {
+    id: "paiement-en-ligne",
+    name: "Paiement en ligne des commandes",
+    description: "Les clients paient depuis leur téléphone, reversement automatique",
+    category: "billing",
+    icon: "💳",
+    defaultPlans: ["premium"],
+    status: "live",
+    note: "Active le paiement en ligne dans la page Paiements.",
+  },
+  {
     id: "facturation-pdf",
     name: "Facturation PDF basique",
     description: "Factures simples",

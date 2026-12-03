@@ -93,7 +93,7 @@ function PublicRestaurantPage() {
       }
 
       const cols =
-        "id, name, city, cuisine, description, address, hours, phone, whatsapp, email, plan, logo_url, template, subscription_status, offers_delivery, hero_title, hero_subtitle, about_text, primary_color, font_family, social_links, template_media";
+        "id, name, city, cuisine, description, address, hours, phone, whatsapp, email, plan, logo_url, template, subscription_status, offers_delivery, online_payments_enabled, hero_title, hero_subtitle, about_text, primary_color, font_family, social_links, template_media";
 
       let rRaw: any = null;
       let fromPublicView = true;

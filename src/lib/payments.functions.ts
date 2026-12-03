@@ -23,6 +23,9 @@ export const savePaymentSettings = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .maybeSingle();
     if (!r) throw new Error("Restaurant introuvable");
+    const { onlinePaymentAllowed } = await import("@/lib/payments.server");
+    if (!(await onlinePaymentAllowed(r.id)))
+      throw new Error("Le paiement en ligne est réservé à la formule Premium");
     const sb = supabaseAdmin as any;
     const { error } = await sb.from("restaurant_payment_settings").upsert({
       restaurant_id: r.id,
@@ -114,7 +117,9 @@ export const startOrderPayment = createServerFn({ method: "POST" })
       .select("id, name, slug, online_payments_enabled")
       .eq("id", order.restaurant_id)
       .single();
-    if (!resto?.online_payments_enabled) throw new Error("Le paiement en ligne n'est pas activé");
+    const { onlinePaymentAllowed } = await import("@/lib/payments.server");
+    if (!resto?.online_payments_enabled || !(await onlinePaymentAllowed(resto.id)))
+      throw new Error("Le paiement en ligne n'est pas disponible pour ce restaurant");
     const { data: st } = await sb
       .from("restaurant_payment_settings")
       .select("mode")
@@ -268,6 +273,9 @@ export const enablePlatformCollection = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .maybeSingle();
     if (!r) throw new Error("Restaurant introuvable");
+    const { onlinePaymentAllowed } = await import("@/lib/payments.server");
+    if (!(await onlinePaymentAllowed(r.id)))
+      throw new Error("Le paiement en ligne est réservé à la formule Premium");
     const sb = supabaseAdmin as any;
     const { error } = await sb.from("restaurant_payment_settings").upsert({
       restaurant_id: r.id,
@@ -307,7 +315,7 @@ export const getPayoutOverview = createServerFn({ method: "GET" })
         .eq("kind", "order")
         .eq("collected_by", "platform")
         .eq("status", "paid"),
-      sb.from("restaurant_payouts").select("restaurant_id, amount"),
+      sb.from("restaurant_payouts").select("restaurant_id, amount").neq("status", "failed"),
       sb
         .from("restaurant_payment_settings")
         .select("restaurant_id, payout_method, payout_phone")
@@ -366,5 +374,14 @@ export const recordPayout = createServerFn({ method: "POST" })
       note: data.note || null,
     });
     if (error) throw new Error("Enregistrement impossible");
+    return { ok: true };
+  });
+
+export const retryPayouts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertSuperAdmin(context);
+    const { retryAutoPayouts } = await import("@/lib/payments.server");
+    await retryAutoPayouts();
     return { ok: true };
   });
