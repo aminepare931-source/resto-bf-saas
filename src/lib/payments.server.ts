@@ -5,10 +5,10 @@ import { gpGetPayment, platformCreds, type GpCreds } from "@/lib/geniuspay.serve
 export async function restaurantCreds(restaurantId: string): Promise<GpCreds | null> {
   const { data } = await (supabaseAdmin as any)
     .from("restaurant_payment_settings")
-    .select("api_key, api_secret, webhook_secret")
+    .select("api_key, api_secret, webhook_secret, mode")
     .eq("restaurant_id", restaurantId)
     .maybeSingle();
-  if (!data) return null;
+  if (!data || data.mode === "platform" || !data.api_key) return null;
   return { apiKey: data.api_key, apiSecret: data.api_secret, webhookSecret: data.webhook_secret };
 }
 
@@ -22,7 +22,11 @@ const FINAL: Record<string, string> = {
 /** Relit le paiement chez GeniusPay et applique le résultat (idempotent). */
 export async function settlePayment(
   reference: string,
-  expect?: { kind: "order" | "subscription"; restaurantId?: string },
+  expect?: {
+    kind?: "order" | "subscription";
+    restaurantId?: string;
+    collectedBy?: "restaurant" | "platform";
+  },
 ): Promise<"paid" | "pending" | "closed" | "unknown"> {
   const sb = supabaseAdmin as any;
   const { data: pay } = await sb
@@ -33,13 +37,17 @@ export async function settlePayment(
   if (!pay) return "unknown";
   if (
     expect &&
-    (pay.kind !== expect.kind || (expect.restaurantId && pay.restaurant_id !== expect.restaurantId))
+    ((expect.kind && pay.kind !== expect.kind) ||
+      (expect.collectedBy && pay.collected_by !== expect.collectedBy) ||
+      (expect.restaurantId && pay.restaurant_id !== expect.restaurantId))
   )
     return "unknown";
   if (pay.status === "paid") return "paid";
 
   const creds =
-    pay.kind === "subscription" ? platformCreds() : await restaurantCreds(pay.restaurant_id);
+    pay.kind === "subscription" || pay.collected_by === "platform"
+      ? platformCreds()
+      : await restaurantCreds(pay.restaurant_id);
   if (!creds) return "unknown";
   const gp = await gpGetPayment(creds, reference);
   if (!gp) return "unknown";

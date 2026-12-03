@@ -23,7 +23,11 @@ export const Route = createFileRoute("/api/geniuspay/order/$restaurantId")({
         }
         const reference = body?.data?.reference ?? body?.reference ?? body?.payment?.reference;
         if (typeof reference === "string") {
-          await settlePayment(reference, { kind: "order", restaurantId: params.restaurantId });
+          await settlePayment(reference, {
+            kind: "order",
+            collectedBy: "restaurant",
+            restaurantId: params.restaurantId,
+          });
         }
         return new Response("ok", { status: 200 });
       },

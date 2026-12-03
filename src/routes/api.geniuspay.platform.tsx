@@ -20,7 +20,8 @@ export const Route = createFileRoute("/api/geniuspay/platform")({
           return new Response("bad json", { status: 400 });
         }
         const reference = body?.data?.reference ?? body?.reference ?? body?.payment?.reference;
-        if (typeof reference === "string") await settlePayment(reference, { kind: "subscription" });
+        if (typeof reference === "string")
+          await settlePayment(reference, { collectedBy: "platform" });
         return new Response("ok", { status: 200 });
       },
     },
