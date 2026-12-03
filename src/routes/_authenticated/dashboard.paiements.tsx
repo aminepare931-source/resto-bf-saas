@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRestaurant } from "@/hooks/use-my-restaurant";
 import { toast } from "sonner";
+import { OnlinePaymentSettings } from "@/components/dashboard/OnlinePaymentSettings";
 
 export const Route = createFileRoute("/_authenticated/dashboard/paiements")({
   head: () => ({ meta: [{ title: "Paiements — RestoBF" }] }),
@@ -187,6 +188,8 @@ function PaiementsPage() {
           {showConfig ? "Fermer" : "Configurer"}
         </button>
       </div>
+
+      <OnlinePaymentSettings />
 
       {/* Configuration des moyens de paiement */}
       {showConfig && (

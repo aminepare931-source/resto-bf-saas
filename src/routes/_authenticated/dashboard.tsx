@@ -77,6 +77,7 @@ const adminNav: NavItem[] = [
   { to: "/dashboard/contenu", label: "Contenu & branding", icon: Brush },
   { to: "/dashboard/facturation", label: "Facturation", icon: ReceiptText },
   { to: "/dashboard/paiements", label: "Paiements", icon: CreditCard },
+  { to: "/dashboard/abonnement", label: "Abonnement", icon: CreditCard },
   { to: "/dashboard/parametres", label: "Paramètres", icon: Settings },
 ];
 

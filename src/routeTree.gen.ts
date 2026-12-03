@@ -26,6 +26,7 @@ import { Route as AuthConnexionRouteImport } from './routes/auth/connexion'
 import { Route as AuthInscriptionRouteImport } from './routes/auth/inscription'
 import { Route as AuthStaffLoginRouteImport } from './routes/auth/staff-login'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
+import { Route as AuthenticatedDashboardAbonnementRouteImport } from './routes/_authenticated/dashboard.abonnement'
 import { Route as AuthenticatedDashboardAvisRouteImport } from './routes/_authenticated/dashboard.avis'
 import { Route as AuthenticatedDashboardChatRouteImport } from './routes/_authenticated/dashboard.chat'
 import { Route as AuthenticatedDashboardCommandesRouteImport } from './routes/_authenticated/dashboard.commandes'
@@ -45,6 +46,8 @@ import { Route as AuthenticatedDashboardStatistiquesRouteImport } from './routes
 import { Route as AuthenticatedDashboardStocksRouteImport } from './routes/_authenticated/dashboard.stocks'
 import { Route as AuthenticatedDashboardTablesRouteImport } from './routes/_authenticated/dashboard.tables'
 import { Route as AuthenticatedDashboardTemplatesRouteImport } from './routes/_authenticated/dashboard.templates'
+import { Route as ApiGeniuspayPlatformRouteImport } from './routes/api.geniuspay.platform'
+import { Route as ApiGeniuspayOrderRestaurantIdRouteImport } from './routes/api.geniuspay.order.$restaurantId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -129,6 +132,12 @@ const AuthenticatedDashboardIndexRoute =
   AuthenticatedDashboardIndexRouteImport.update({
     id: '/',
     path: '/',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAbonnementRoute =
+  AuthenticatedDashboardAbonnementRouteImport.update({
+    id: '/abonnement',
+    path: '/abonnement',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardAvisRoute =
@@ -245,6 +254,17 @@ const AuthenticatedDashboardTemplatesRoute =
     path: '/templates',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const ApiGeniuspayPlatformRoute = ApiGeniuspayPlatformRouteImport.update({
+  id: '/api/geniuspay/platform',
+  path: '/api/geniuspay/platform',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGeniuspayOrderRestaurantIdRoute =
+  ApiGeniuspayOrderRestaurantIdRouteImport.update({
+    id: '/api/geniuspay/order/$restaurantId',
+    path: '/api/geniuspay/order/$restaurantId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -262,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/auth/inscription': typeof AuthInscriptionRoute
   '/auth/staff-login': typeof AuthStaffLoginRoute
   '/auth/': typeof AuthIndexRoute
+  '/dashboard/abonnement': typeof AuthenticatedDashboardAbonnementRoute
   '/dashboard/avis': typeof AuthenticatedDashboardAvisRoute
   '/dashboard/chat': typeof AuthenticatedDashboardChatRoute
   '/dashboard/commandes': typeof AuthenticatedDashboardCommandesRoute
@@ -281,7 +302,9 @@ export interface FileRoutesByFullPath {
   '/dashboard/stocks': typeof AuthenticatedDashboardStocksRoute
   '/dashboard/tables': typeof AuthenticatedDashboardTablesRoute
   '/dashboard/templates': typeof AuthenticatedDashboardTemplatesRoute
+  '/api/geniuspay/platform': typeof ApiGeniuspayPlatformRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/api/geniuspay/order/$restaurantId': typeof ApiGeniuspayOrderRestaurantIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -298,6 +321,7 @@ export interface FileRoutesByTo {
   '/auth/inscription': typeof AuthInscriptionRoute
   '/auth/staff-login': typeof AuthStaffLoginRoute
   '/auth': typeof AuthIndexRoute
+  '/dashboard/abonnement': typeof AuthenticatedDashboardAbonnementRoute
   '/dashboard/avis': typeof AuthenticatedDashboardAvisRoute
   '/dashboard/chat': typeof AuthenticatedDashboardChatRoute
   '/dashboard/commandes': typeof AuthenticatedDashboardCommandesRoute
@@ -317,7 +341,9 @@ export interface FileRoutesByTo {
   '/dashboard/stocks': typeof AuthenticatedDashboardStocksRoute
   '/dashboard/tables': typeof AuthenticatedDashboardTablesRoute
   '/dashboard/templates': typeof AuthenticatedDashboardTemplatesRoute
+  '/api/geniuspay/platform': typeof ApiGeniuspayPlatformRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/api/geniuspay/order/$restaurantId': typeof ApiGeniuspayOrderRestaurantIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -337,6 +363,7 @@ export interface FileRoutesById {
   '/auth/inscription': typeof AuthInscriptionRoute
   '/auth/staff-login': typeof AuthStaffLoginRoute
   '/auth/': typeof AuthIndexRoute
+  '/_authenticated/dashboard/abonnement': typeof AuthenticatedDashboardAbonnementRoute
   '/_authenticated/dashboard/avis': typeof AuthenticatedDashboardAvisRoute
   '/_authenticated/dashboard/chat': typeof AuthenticatedDashboardChatRoute
   '/_authenticated/dashboard/commandes': typeof AuthenticatedDashboardCommandesRoute
@@ -356,7 +383,9 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/stocks': typeof AuthenticatedDashboardStocksRoute
   '/_authenticated/dashboard/tables': typeof AuthenticatedDashboardTablesRoute
   '/_authenticated/dashboard/templates': typeof AuthenticatedDashboardTemplatesRoute
+  '/api/geniuspay/platform': typeof ApiGeniuspayPlatformRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/api/geniuspay/order/$restaurantId': typeof ApiGeniuspayOrderRestaurantIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -376,6 +405,7 @@ export interface FileRouteTypes {
     | '/auth/inscription'
     | '/auth/staff-login'
     | '/auth/'
+    | '/dashboard/abonnement'
     | '/dashboard/avis'
     | '/dashboard/chat'
     | '/dashboard/commandes'
@@ -395,7 +425,9 @@ export interface FileRouteTypes {
     | '/dashboard/stocks'
     | '/dashboard/tables'
     | '/dashboard/templates'
+    | '/api/geniuspay/platform'
     | '/dashboard/'
+    | '/api/geniuspay/order/$restaurantId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -412,6 +444,7 @@ export interface FileRouteTypes {
     | '/auth/inscription'
     | '/auth/staff-login'
     | '/auth'
+    | '/dashboard/abonnement'
     | '/dashboard/avis'
     | '/dashboard/chat'
     | '/dashboard/commandes'
@@ -431,7 +464,9 @@ export interface FileRouteTypes {
     | '/dashboard/stocks'
     | '/dashboard/tables'
     | '/dashboard/templates'
+    | '/api/geniuspay/platform'
     | '/dashboard'
+    | '/api/geniuspay/order/$restaurantId'
   id:
     | '__root__'
     | '/'
@@ -450,6 +485,7 @@ export interface FileRouteTypes {
     | '/auth/inscription'
     | '/auth/staff-login'
     | '/auth/'
+    | '/_authenticated/dashboard/abonnement'
     | '/_authenticated/dashboard/avis'
     | '/_authenticated/dashboard/chat'
     | '/_authenticated/dashboard/commandes'
@@ -469,7 +505,9 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/stocks'
     | '/_authenticated/dashboard/tables'
     | '/_authenticated/dashboard/templates'
+    | '/api/geniuspay/platform'
     | '/_authenticated/dashboard/'
+    | '/api/geniuspay/order/$restaurantId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -488,6 +526,8 @@ export interface RootRouteChildren {
   AuthInscriptionRoute: typeof AuthInscriptionRoute
   AuthStaffLoginRoute: typeof AuthStaffLoginRoute
   AuthIndexRoute: typeof AuthIndexRoute
+  ApiGeniuspayPlatformRoute: typeof ApiGeniuspayPlatformRoute
+  ApiGeniuspayOrderRestaurantIdRoute: typeof ApiGeniuspayOrderRestaurantIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -609,6 +649,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/dashboard/'
       preLoaderRoute: typeof AuthenticatedDashboardIndexRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/abonnement': {
+      id: '/_authenticated/dashboard/abonnement'
+      path: '/abonnement'
+      fullPath: '/dashboard/abonnement'
+      preLoaderRoute: typeof AuthenticatedDashboardAbonnementRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/avis': {
@@ -744,10 +791,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardTemplatesRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/api/geniuspay/platform': {
+      id: '/api/geniuspay/platform'
+      path: '/api/geniuspay/platform'
+      fullPath: '/api/geniuspay/platform'
+      preLoaderRoute: typeof ApiGeniuspayPlatformRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/geniuspay/order/$restaurantId': {
+      id: '/api/geniuspay/order/$restaurantId'
+      path: '/api/geniuspay/order/$restaurantId'
+      fullPath: '/api/geniuspay/order/$restaurantId'
+      preLoaderRoute: typeof ApiGeniuspayOrderRestaurantIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AuthenticatedDashboardRouteChildren {
+  AuthenticatedDashboardAbonnementRoute: typeof AuthenticatedDashboardAbonnementRoute
   AuthenticatedDashboardAvisRoute: typeof AuthenticatedDashboardAvisRoute
   AuthenticatedDashboardChatRoute: typeof AuthenticatedDashboardChatRoute
   AuthenticatedDashboardCommandesRoute: typeof AuthenticatedDashboardCommandesRoute
@@ -772,6 +834,8 @@ interface AuthenticatedDashboardRouteChildren {
 
 const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
   {
+    AuthenticatedDashboardAbonnementRoute:
+      AuthenticatedDashboardAbonnementRoute,
     AuthenticatedDashboardAvisRoute: AuthenticatedDashboardAvisRoute,
     AuthenticatedDashboardChatRoute: AuthenticatedDashboardChatRoute,
     AuthenticatedDashboardCommandesRoute: AuthenticatedDashboardCommandesRoute,
@@ -830,6 +894,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthInscriptionRoute: AuthInscriptionRoute,
   AuthStaffLoginRoute: AuthStaffLoginRoute,
   AuthIndexRoute: AuthIndexRoute,
+  ApiGeniuspayPlatformRoute: ApiGeniuspayPlatformRoute,
+  ApiGeniuspayOrderRestaurantIdRoute: ApiGeniuspayOrderRestaurantIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

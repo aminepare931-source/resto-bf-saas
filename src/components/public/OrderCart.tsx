@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { startOrderPayment, refreshOrderPayment } from "@/lib/payments.functions";
 import type { PublicMenuItem, PublicRestaurant } from "./shared";
 import { orderSchema, firstZodError, type OrderItem } from "@/lib/validation";
 import { fmtPrice } from "./shared";
@@ -104,6 +105,9 @@ export function useOrderFlow({
     status: string;
   } | null>(null);
   const [claimingPayment, setClaimingPayment] = useState(false);
+  const [paidOnline, setPaidOnline] = useState(false);
+  const [payingOnline, setPayingOnline] = useState(false);
+  const onlineEnabled = (restaurant as any).online_payments_enabled === true;
   const [statusHistory, setStatusHistory] = useState<Array<{ status: string; time: Date }>>([]);
 
   // Reprendre le suivi d'une commande en cours si la page est rafraîchie
@@ -184,6 +188,43 @@ export function useOrderFlow({
     const intervalId = setInterval(checkPayment, 5000);
     return () => clearInterval(intervalId);
   }, [done, lastOrderId, orderStatus, paymentInfo?.status]);
+
+  // Paiement en ligne : au retour de GeniusPay on relit le paiement, puis on surveille le statut.
+  useEffect(() => {
+    if (!done || !lastOrderId || paidOnline || !onlineEnabled) return;
+    let stop = false;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("paiement") === "ok") {
+      refreshOrderPayment({ data: { orderId: lastOrderId } }).catch(() => undefined);
+    }
+    const check = async () => {
+      const { data: paid } = await (supabase as any).rpc("get_order_paid", {
+        p_order_id: lastOrderId,
+      });
+      if (!stop && paid === true) {
+        setPaidOnline(true);
+        toast.success("Paiement reçu, merci !");
+      }
+    };
+    check();
+    const id = setInterval(check, 5000);
+    return () => {
+      stop = true;
+      clearInterval(id);
+    };
+  }, [done, lastOrderId, paidOnline, onlineEnabled]);
+
+  const payOnline = async () => {
+    if (!lastOrderId) return;
+    setPayingOnline(true);
+    try {
+      const { url } = await startOrderPayment({ data: { orderId: lastOrderId } });
+      window.location.href = url;
+    } catch (e) {
+      setPayingOnline(false);
+      toast.error(e instanceof Error ? e.message : "Paiement en ligne indisponible");
+    }
+  };
 
   const claimPayment = async () => {
     if (!lastOrderId || !paymentInfo) return;
@@ -364,6 +405,10 @@ export function useOrderFlow({
     paymentInfo,
     claimingPayment,
     claimPayment,
+    paidOnline,
+    payingOnline,
+    onlineEnabled,
+    payOnline,
     statusHistory,
     available,
     lines,
@@ -401,6 +446,10 @@ export function OrderCartFab({
     done,
     lastOrderId,
     orderStatus,
+    paidOnline,
+    payingOnline,
+    onlineEnabled,
+    payOnline,
     paymentInfo,
     claimingPayment,
     claimPayment,
@@ -507,8 +556,28 @@ export function OrderCartFab({
                   </div>
                 )}
 
+                {onlineEnabled && !paidOnline && orderStatus !== "cancelled" && paymentInfo?.status !== "confirmed" && (
+                  <div className="mt-4 w-full max-w-sm">
+                    <button
+                      onClick={payOnline}
+                      disabled={payingOnline}
+                      className="w-full py-3 rounded-xl bg-emerald-500 text-black font-bold text-sm disabled:opacity-60"
+                    >
+                      {payingOnline ? "Redirection..." : "Payer en ligne (Orange, Moov, Wave, carte)"}
+                    </button>
+                  </div>
+                )}
+                {paidOnline && (
+                  <div className="mt-4 w-full max-w-sm p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center">
+                    <p className="text-emerald-400 font-bold text-sm inline-flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4" />
+                      Paiement en ligne reçu
+                    </p>
+                  </div>
+                )}
+
                 {/* Instructions de paiement Mobile Money */}
-                {paymentInfo && paymentInfo.status !== "confirmed" && (
+                {!paidOnline && paymentInfo && paymentInfo.status !== "confirmed" && (
                   <div className="mt-4 w-full max-w-sm">
                     <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30">
                       {paymentInfo.status === "pending" && (

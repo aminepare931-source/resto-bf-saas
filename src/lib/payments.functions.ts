@@ -1,0 +1,220 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+// Les modules .server sont importés dans les handlers uniquement (rien de secret n'atteint le navigateur).
+
+/** Le restaurateur enregistre ses clés GeniusPay. Elles ne sont jamais renvoyées. */
+export const savePaymentSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      apiKey: z.string().trim().min(8).max(200),
+      apiSecret: z.string().trim().min(8).max(200),
+      webhookSecret: z.string().trim().min(8).max(200),
+      sandbox: z.boolean(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: r } = await context.supabase
+      .from("restaurants")
+      .select("id")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (!r) throw new Error("Restaurant introuvable");
+    const sb = supabaseAdmin as any;
+    const { error } = await sb.from("restaurant_payment_settings").upsert({
+      restaurant_id: r.id,
+      api_key: data.apiKey,
+      api_secret: data.apiSecret,
+      webhook_secret: data.webhookSecret,
+      sandbox: data.sandbox,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) throw new Error("Enregistrement impossible");
+    await sb.from("restaurants").update({ online_payments_enabled: true }).eq("id", r.id);
+    return { ok: true, restaurantId: r.id };
+  });
+
+export const removePaymentSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: r } = await context.supabase
+      .from("restaurants")
+      .select("id")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (!r) throw new Error("Restaurant introuvable");
+    const sb = supabaseAdmin as any;
+    await sb.from("restaurant_payment_settings").delete().eq("restaurant_id", r.id);
+    await sb.from("restaurants").update({ online_payments_enabled: false }).eq("id", r.id);
+    return { ok: true };
+  });
+
+/** Indique si des clés sont enregistrées (sans jamais les renvoyer). */
+export const getPaymentSettingsStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: r } = await context.supabase
+      .from("restaurants")
+      .select("id")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (!r) return { configured: false, sandbox: true, restaurantId: null as string | null };
+    const { data } = await (supabaseAdmin as any)
+      .from("restaurant_payment_settings")
+      .select("sandbox")
+      .eq("restaurant_id", r.id)
+      .maybeSingle();
+    return { configured: !!data, sandbox: data?.sandbox ?? true, restaurantId: r.id as string };
+  });
+
+/** Client : payer sa commande en ligne. Le montant vient de la base, jamais du navigateur. */
+export const startOrderPayment = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ orderId: z.string().uuid() }))
+  .handler(async ({ data }) => {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { gpCreatePayment, checkoutUrl, originOf } = await import("@/lib/geniuspay.server");
+    const { restaurantCreds } = await import("@/lib/payments.server");
+    const sb = supabaseAdmin as any;
+
+    const { data: order } = await sb
+      .from("orders")
+      .select("id, restaurant_id, total, status, payment_status, customer_name, customer_phone")
+      .eq("id", data.orderId)
+      .maybeSingle();
+    if (!order) throw new Error("Commande introuvable");
+    if (order.payment_status === "paid") throw new Error("Cette commande est déjà payée");
+    if (order.status === "cancelled") throw new Error("Cette commande est annulée");
+    const amount = Math.round(Number(order.total));
+    if (!(amount >= 200)) throw new Error("Montant minimum de paiement en ligne : 200 FCFA");
+
+    const { data: resto } = await sb
+      .from("restaurants")
+      .select("id, name, slug, online_payments_enabled")
+      .eq("id", order.restaurant_id)
+      .single();
+    if (!resto?.online_payments_enabled) throw new Error("Le paiement en ligne n'est pas activé");
+    const creds = await restaurantCreds(resto.id);
+    if (!creds) throw new Error("Le paiement en ligne n'est pas configuré");
+
+    const origin = originOf(getRequest());
+    const back = `${origin}/${resto.slug}`;
+    const gp = await gpCreatePayment(creds, {
+      amount,
+      description: `Commande ${resto.name}`,
+      customer: {
+        name: order.customer_name || undefined,
+        phone: order.customer_phone || undefined,
+      },
+      successUrl: `${back}?paiement=ok`,
+      errorUrl: `${back}?paiement=echec`,
+      metadata: { kind: "order", order_id: order.id, restaurant_id: resto.id },
+    });
+    const url = checkoutUrl(gp);
+    if (!url) throw new Error("GeniusPay n'a pas fourni de lien de paiement");
+
+    const { error } = await sb.from("online_payments").insert({
+      kind: "order",
+      restaurant_id: resto.id,
+      order_id: order.id,
+      amount,
+      reference: gp.reference,
+      status: "pending",
+    });
+    if (error) throw new Error("Enregistrement du paiement impossible");
+    return { url };
+  });
+
+/** Restaurateur : payer son abonnement RestoBF avec les clés de la plateforme. */
+export const startSubscriptionPayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      plan: z.enum(["basique", "standard", "premium"]),
+      billing: z.enum(["monthly", "yearly"]),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { gpCreatePayment, checkoutUrl, originOf, platformCreds } =
+      await import("@/lib/geniuspay.server");
+    const { subscriptionQuote } = await import("@/lib/pricing");
+
+    const creds = platformCreds();
+    if (!creds) throw new Error("Le paiement des abonnements n'est pas encore configuré");
+    const { data: r } = await context.supabase
+      .from("restaurants")
+      .select("id, name")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (!r) throw new Error("Restaurant introuvable");
+
+    const q = subscriptionQuote(data.plan, data.billing);
+    const origin = originOf(getRequest());
+    const gp = await gpCreatePayment(creds, {
+      amount: q.amount,
+      description: `Abonnement RestoBF ${q.label} (${q.months} mois) - ${r.name}`,
+      successUrl: `${origin}/dashboard/facturation?paiement=ok`,
+      errorUrl: `${origin}/dashboard/facturation?paiement=echec`,
+      metadata: {
+        kind: "subscription",
+        restaurant_id: r.id,
+        plan: data.plan,
+        months: String(q.months),
+      },
+    });
+    const url = checkoutUrl(gp);
+    if (!url) throw new Error("GeniusPay n'a pas fourni de lien de paiement");
+
+    const { error } = await (supabaseAdmin as any).from("online_payments").insert({
+      kind: "subscription",
+      restaurant_id: r.id,
+      plan: data.plan,
+      months: q.months,
+      amount: q.amount,
+      reference: gp.reference,
+      status: "pending",
+    });
+    if (error) throw new Error("Enregistrement du paiement impossible");
+    return { url };
+  });
+
+/** Au retour de GeniusPay : relit le paiement sans attendre le webhook. */
+export const refreshPayments = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { settlePayment } = await import("@/lib/payments.server");
+    const { data } = await context.supabase
+      .from("online_payments" as never)
+      .select("reference, kind")
+      .eq("status", "pending")
+      .eq("kind", "subscription")
+      .order("created_at", { ascending: false })
+      .limit(5);
+    for (const p of (data as any[]) ?? [])
+      await settlePayment(p.reference, { kind: "subscription" });
+    return { ok: true };
+  });
+
+/** Client (anonyme) : après retour de GeniusPay, vérifie sa commande sans attendre le webhook. */
+export const refreshOrderPayment = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ orderId: z.string().uuid() }))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { settlePayment } = await import("@/lib/payments.server");
+    const { data: rows } = await (supabaseAdmin as any)
+      .from("online_payments")
+      .select("reference")
+      .eq("order_id", data.orderId)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false })
+      .limit(3);
+    for (const p of rows ?? []) await settlePayment(p.reference, { kind: "order" });
+    return { ok: true };
+  });
