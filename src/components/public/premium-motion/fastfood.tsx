@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { m as mu, isOverridden } from "@/lib/template-media";
+import { m as mu, isOverridden, ps } from "@/lib/template-media";
 import type { CSSProperties, ReactNode } from "react";
 import {
   AnimatePresence,
@@ -224,7 +224,7 @@ export function Slashes({ className }: { className?: string }) {
 export function FoodPic({ path, alt, fallback }: { path: string | null | undefined; alt: string; fallback?: string }) {
   const skin = useSkin();
   if (path && path.trim()) return <StorageImage path={path} alt={alt} className="ff-img" />;
-  if (fallback) return <img src={mu(fallback)} alt={alt} className="ff-img" loading="lazy" decoding="async" />;
+  if (fallback) return <img src={mu(fallback)} alt={alt} className="ff-img" loading="lazy" decoding="async" style={ps(fallback) ? { objectPosition: ps(fallback) } : undefined} />;
   return (
     <div className="ff-img ff-noimg" role="img" aria-label={alt}>
       {skin.logo(46)}
@@ -557,7 +557,7 @@ function HeroSlides({ i, prev }: { i: number; prev: number | null }) {
           key={`p${prev}`}
           className="ff-slide"
           src={mu(HERO_SLIDES[prev].src)}
-          style={{ objectPosition: HERO_SLIDES[prev].pos, transform: "scale(1.07)" }}
+          style={{ objectPosition: ps(HERO_SLIDES[prev].src, HERO_SLIDES[prev].pos), transform: "scale(1.07)" }}
           alt=""
         />
       )}
@@ -567,7 +567,7 @@ function HeroSlides({ i, prev }: { i: number; prev: number | null }) {
         src={mu(cur.src)}
         alt=""
         decoding="async"
-        style={{ objectPosition: cur.pos }}
+        style={{ objectPosition: ps(cur.src, cur.pos) }}
         initial={prev === null ? { clipPath: "inset(0 0 0 0%)", scale: 1 } : { clipPath: "inset(0 0 0 100%)", scale: 1 }}
         animate={{ clipPath: "inset(0 0 0 0%)", scale: 1.07 }}
         transition={{

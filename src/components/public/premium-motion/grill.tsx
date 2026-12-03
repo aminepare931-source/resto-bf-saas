@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { m as mu, isOverridden } from "@/lib/template-media";
+import { m as mu, isOverridden, ps } from "@/lib/template-media";
 import type { CSSProperties, ReactNode } from "react";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform } from "motion/react";
 import {
@@ -265,7 +265,7 @@ function StoryBand({ restaurant, about }: { restaurant: TemplateProps["restauran
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
         >
-          <img src={mu(PHOTOS[2].src)} alt={PHOTOS[2].alt} style={{ objectPosition: PHOTOS[2].pos }} />
+          <img src={mu(PHOTOS[2].src)} alt={PHOTOS[2].alt} style={{ objectPosition: ps(PHOTOS[2].src, PHOTOS[2].pos) }} />
         </motion.div>
         <div className="gr-story-copy">
           <p className="gr-eyebrow">Notre histoire</p>
@@ -420,7 +420,7 @@ function CarteScene({ menu, onOpen, reduced }: { menu: PublicMenuItem[]; onOpen:
                 {bg.t === "video" ? (
                   <BgVideo className="gr-carte-img" />
                 ) : (
-                  <img className="gr-carte-img" src={mu(PHOTOS[bg.i].src)} alt="" style={{ objectPosition: PHOTOS[bg.i].pos }} />
+                  <img className="gr-carte-img" src={mu(PHOTOS[bg.i].src)} alt="" style={{ objectPosition: ps(PHOTOS[bg.i].src, PHOTOS[bg.i].pos) }} />
                 )}
               </motion.div>
             </motion.div>
@@ -484,7 +484,7 @@ function Ambiance() {
   return (
     <section ref={ref} className="gr-amb">
       <div className="gr-amb-bg" aria-hidden>
-        <motion.img src={mu(PHOTOS[2].src)} alt="" style={{ y, objectPosition: PHOTOS[2].pos }} />
+        <motion.img src={mu(PHOTOS[2].src)} alt="" style={{ y, objectPosition: ps(PHOTOS[2].src, PHOTOS[2].pos) }} />
       </div>
       <div className="gr-amb-shade" />
       <Embers n={14} />
@@ -521,7 +521,7 @@ function Ambiance() {
               viewport={{ once: true, amount: 0.2 }}
               transition={{ delay: k * 0.15, duration: 1, ease: [0.16, 1, 0.3, 1] }}
             >
-              <img src={mu(p.src)} alt={p.alt} style={{ objectPosition: p.pos }} />
+              <img src={mu(p.src)} alt={p.alt} style={{ objectPosition: ps(p.src, p.pos) }} />
             </motion.figure>
           ))}
         </div>
@@ -892,7 +892,7 @@ function GrillResa({
                 viewport={{ once: true, amount: 0.3 }}
                 transition={{ delay: k * 0.14, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
               >
-                <img src={mu(f.img.src)} alt={f.img.alt} loading="lazy" style={{ objectPosition: f.img.pos }} />
+                <img src={mu(f.img.src)} alt={f.img.alt} loading="lazy" style={{ objectPosition: ps(f.img.src, f.img.pos) }} />
                 <span className="gr-rs-fshade" />
                 <div>
                   <b>{f.t}</b>

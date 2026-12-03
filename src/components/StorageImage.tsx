@@ -6,9 +6,10 @@ type Props = {
   path: string | null | undefined;
   alt: string;
   className?: string;
+  style?: React.CSSProperties;
 };
 
-export function StorageImage({ path, alt, className }: Props) {
+export function StorageImage({ path, alt, className, style }: Props) {
   const [url, setUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -32,5 +33,5 @@ export function StorageImage({ path, alt, className }: Props) {
       </div>
     );
   }
-  return <img src={url} alt={alt} className={className} loading="lazy" decoding="async" />;
+  return <img src={url} alt={alt} className={className} style={style} loading="lazy" decoding="async" />;
 }

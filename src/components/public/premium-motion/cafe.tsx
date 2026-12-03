@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { m as mu, isOverridden } from "@/lib/template-media";
+import { m as mu, isOverridden, ps } from "@/lib/template-media";
 import type { CSSProperties, ReactNode } from "react";
 import { AnimatePresence, motion, useInView, useMotionValueEvent, useScroll, useTransform } from "motion/react";
 import { ArrowRight, CakeSlice, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock, Coffee, Heart, MapPin, Phone, Play, Plus, Star, Users } from "lucide-react";
@@ -244,7 +244,7 @@ function CfHero({ c }: { c: HomeCtx }) {
         </div>
         <div className="cf-hero-art">
           <motion.div className="cf-blob" style={{ y: yBlob }} initial={{ scale: 0.6, opacity: 0, rotate: -8 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ delay: d, duration: 1.3, ease: [0.16, 1, 0.3, 1] }}>
-            <img src={mu(P.convive)} alt="Un client savoure son café et sa part de gâteau" style={{ objectPosition: "35% 40%" }} />
+            <img src={mu(P.convive)} alt="Un client savoure son café et sa part de gâteau" style={{ objectPosition: ps(P.convive, "35% 40%") }} />
           </motion.div>
           <motion.div className="cf-porthole" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: d + 0.7, duration: 0.9, type: "spring", bounce: 0.4 }}>
             <Clip id="chocolat" className="cf-fill" />
@@ -394,7 +394,7 @@ function Univers({ about, stats, name }: { about: string; stats: HomeCtx["stats"
     <VBg id="parts" wash={48} />
     <section className="cf-univ">
       <motion.div className="cf-univ-ph" initial={{ opacity: 0, x: -60 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}>
-        <img src={mu(P.chef)} alt="Le pâtissier dresse un gâteau" loading="lazy" />
+        <img src={mu(P.chef)} alt="Le pâtissier dresse un gâteau" loading="lazy" style={{ objectPosition: ps(P.chef) }} />
       </motion.div>
       <div className="cf-univ-t">
         <Title script="Notre">Univers</Title>
@@ -454,7 +454,7 @@ function Vitrine({ reduced }: { reduced: boolean }) {
   }, [reduced, hold]);
   return (
     <section ref={ref} className="cf-vit">
-      <motion.img className="cf-vit-img" src={mu(P.vitrine)} alt="La vitrine de pâtisseries" style={{ y, scale: 1.14 }} loading="lazy" />
+      <motion.img className="cf-vit-img" src={mu(P.vitrine)} alt="La vitrine de pâtisseries" style={{ y, scale: 1.14, objectPosition: ps(P.vitrine) }} loading="lazy" />
       <span className="cf-vit-shade" />
       <div className="cf-vit-t">
         <Title script="La" className="cf-on-dark">
@@ -790,7 +790,7 @@ function CfResa({ restaurant, theme, waHref, reduced }: { restaurant: TemplatePr
             </ul>
             <motion.div className="cf-rs-pola" initial={reduced ? false : { opacity: 0, rotate: -12, y: 40 }} animate={{ opacity: 1, rotate: -5, y: 0 }} transition={{ delay: 0.8, duration: 1, ease: [0.16, 1, 0.3, 1] }}>
               <span className="cf-tape" aria-hidden />
-              <img src={mu(P.fenetre)} alt="Café et croissants près de la fenêtre" />
+              <img src={mu(P.fenetre)} alt="Café et croissants près de la fenêtre" style={{ objectPosition: ps(P.fenetre) }} />
             </motion.div>
           </div>
           <motion.div className="cf-rs-card" initial={reduced ? false : { opacity: 0, y: 50, rotate: 1.5 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ delay: 0.3, duration: 1, ease: [0.16, 1, 0.3, 1] }}>

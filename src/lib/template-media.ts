@@ -11,19 +11,46 @@ export type MediaSlot = { key: string; label: string; kind: "image" | "video"; g
 /* ---------- Résolution à l'affichage ---------- */
 
 let overrides: Record<string, string> = {};
+let focus: Record<string, string> = {};
 
-/** Appelé par le fournisseur avant le rendu : clé d'emplacement -> URL signée. */
-export function setMediaOverrides(map: Record<string, string>) {
+/** Suffixe de la clé qui stocke le cadrage : "<clé>#pos" = "50% 30%". */
+export const POS_SUFFIX = "#pos";
+
+/**
+ * Emplacements NON personnalisables : du texte se pose directement sur le média
+ * (fond vidéo, photo plein écran) et une autre image le rendrait illisible.
+ */
+export const LOCKED_KEYS = new Set<string>([
+  "premium-motion/cafe/verse.mp4",
+  "premium-motion/cafe/parts.mp4",
+  "premium-motion/cafe/grain.mp4",
+  "premium-motion/signature/cave.webp",
+]);
+
+const keyOf = (url: string) => url.replace(/^\//, "");
+
+/** Appelé par le fournisseur avant le rendu : clé d'emplacement -> URL signée (+ cadrages). */
+export function setMediaOverrides(map: Record<string, string>, pos: Record<string, string> = {}) {
   overrides = map;
+  focus = pos;
 }
 
 /** URL d'un média par défaut -> URL personnalisée si le restaurateur en a mis une. */
 export function m(url: string): string {
-  return overrides[url.replace(/^\//, "")] ?? url;
+  const k = keyOf(url);
+  if (LOCKED_KEYS.has(k)) return url;
+  return overrides[k] ?? url;
 }
 
 export function isOverridden(url: string): boolean {
-  return !!overrides[url.replace(/^\//, "")];
+  const k = keyOf(url);
+  return !LOCKED_KEYS.has(k) && !!overrides[k];
+}
+
+/** Cadrage (object-position) : celui choisi par le restaurateur, sinon celui du template. */
+export function ps(url: string, def?: string): string | undefined {
+  const k = keyOf(url);
+  return (isOverridden(url) ? focus[k] : undefined) ?? def;
 }
 
 /** Objet de chemins dont chaque lecture passe par m() : sûr à utiliser dans les rendus. */
@@ -101,7 +128,7 @@ const FASTFOOD: MediaSlot[] = [
 /** Fonds des templates Standard (un fond par template). */
 const std = (f: string, label: string): MediaSlot => ({ key: `premium-bgs/${f}.webp`, label, kind: "image", group: "fond" });
 
-export const TEMPLATE_SLOTS: Record<string, MediaSlot[]> = {
+const ALL_SLOTS: Record<string, MediaSlot[]> = {
   "pm-cafe": CAFE,
   "pm-signature": SIGNATURE,
   "pm-maquis": MAQUIS,
@@ -111,6 +138,11 @@ export const TEMPLATE_SLOTS: Record<string, MediaSlot[]> = {
   "prem-feu": [std("premium-feu-bg", "Image de fond")],
   "prem-luxe": [std("premium-grill-bg", "Image de remplacement (plats et galerie sans photo)")],
 };
+
+/** Emplacements proposés au restaurateur (sans les verrouillés). */
+export const TEMPLATE_SLOTS: Record<string, MediaSlot[]> = Object.fromEntries(
+  Object.entries(ALL_SLOTS).map(([id, list]) => [id, list.filter((x) => !LOCKED_KEYS.has(x.key))]),
+);
 
 export function slotDefaultUrl(slot: MediaSlot): string {
   return `/${slot.key}`;

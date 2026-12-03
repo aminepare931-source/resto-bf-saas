@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { m as mu, isOverridden } from "@/lib/template-media";
+import { m as mu, isOverridden, ps } from "@/lib/template-media";
 import type { CSSProperties, ReactNode } from "react";
 import { AnimatePresence, motion, useMotionTemplate, useScroll, useTransform } from "motion/react";
 import type { MotionValue } from "motion/react";
@@ -239,7 +239,7 @@ function SgHero({ c }: { c: HomeCtx }) {
           </motion.div>
           <span className="sg-arch-line" aria-hidden />
           <motion.div className="sg-arch sg-arch-small" style={{ y: ySmall }} initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: d + 0.6, duration: 1.1, ease: [0.16, 1, 0.3, 1] }}>
-            <img src={mu(P.convive)} alt="" style={{ objectPosition: "50% 30%" }} />
+            <img src={mu(P.convive)} alt="" style={{ objectPosition: ps(P.convive, "50% 30%") }} />
           </motion.div>
           <Ring />
         </div>
@@ -408,7 +408,7 @@ function Bar({ reduced }: { reduced: boolean }) {
             </motion.div>
           </motion.div>
           <motion.div className="sg-bar-ph" style={{ y: y2, rotate: rot }}>
-            <img src={mu(P.vin)} alt="" loading="lazy" />
+            <img src={mu(P.vin)} alt="" loading="lazy" style={{ objectPosition: ps(P.vin) }} />
           </motion.div>
         </div>
       </div>
@@ -455,7 +455,7 @@ function Chef({ stats, reduced }: { stats: HomeCtx["stats"]; reduced: boolean })
     <section ref={ref} className="sg-chef">
       <motion.div className="sg-chef-ph" initial="hide" whileInView="show" viewport={{ once: true, amount: 0.2 }}>
         <motion.div className="sg-clip" variants={reduced ? NOCLIP : CLIP_RIGHT}>
-          <motion.img src={mu(P.chef)} alt="Le chef dresse une assiette" style={{ y, scale: 1.18 }} loading="lazy" />
+          <motion.img src={mu(P.chef)} alt="Le chef dresse une assiette" style={{ y, scale: 1.18, objectPosition: ps(P.chef) }} loading="lazy" />
         </motion.div>
       </motion.div>
       <div className="sg-chef-t">
@@ -534,7 +534,7 @@ function Final({ restaurant, waHref }: { restaurant: TemplateProps["restaurant"]
       <div className="sg-final-in">
         <motion.div className="sg-final-arch" initial="hide" whileInView="show" viewport={{ once: true, amount: 0.2 }}>
           <motion.div className="sg-clip" variants={CLIP_UP}>
-            <img src={mu(P.table)} alt="Table dressée aux chandelles" loading="lazy" />
+            <img src={mu(P.table)} alt="Table dressée aux chandelles" loading="lazy" style={{ objectPosition: ps(P.table) }} />
           </motion.div>
         </motion.div>
         <div className="sg-final-t">
@@ -689,7 +689,7 @@ function SgResa({ restaurant, theme, waHref, reduced }: { restaurant: TemplatePr
       <section id="reservation" ref={ref} className="sg-rs">
         <div className="sg-rs-l">
           <div className="sg-rs-stick">
-            <motion.img src={mu(P.table)} alt="" style={{ y: imgY, scale: 1.12 }} />
+            <motion.img src={mu(P.table)} alt="" style={{ y: imgY, scale: 1.12, objectPosition: ps(P.table) }} />
             <span className="sg-rs-shade" />
             <div className="sg-rs-t">
               <Kicker>Réservation</Kicker>

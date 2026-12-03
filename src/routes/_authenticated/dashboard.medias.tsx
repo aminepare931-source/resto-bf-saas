@@ -8,7 +8,7 @@ import { usePlanAccess } from "@/lib/plans";
 import { uploadRestaurantFile, deleteRestaurantFile } from "@/lib/storage";
 import { StorageImage } from "@/components/StorageImage";
 import { StorageVideo } from "@/components/StorageVideo";
-import { TEMPLATE_SLOTS, slotDefaultUrl, type MediaSlot } from "@/lib/template-media";
+import { POS_SUFFIX, TEMPLATE_SLOTS, slotDefaultUrl, type MediaSlot } from "@/lib/template-media";
 
 export const Route = createFileRoute("/_authenticated/dashboard/medias")({
   component: TemplateMediaPage,
@@ -16,6 +16,23 @@ export const Route = createFileRoute("/_authenticated/dashboard/medias")({
 
 const MAX_IMAGE_MB = 8;
 const MAX_VIDEO_MB = 40;
+const MIN_IMAGE_PX = 800;
+
+function imageWidth(file: File): Promise<number> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(im.naturalWidth);
+    };
+    im.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(0);
+    };
+    im.src = url;
+  });
+}
 
 function TemplateMediaPage() {
   const { restaurant } = useMyRestaurant();
@@ -57,11 +74,17 @@ function TemplateMediaPage() {
     if (slot.kind === "video" && file.type !== "video/mp4") return toast.error("Choisissez une vidéo au format MP4.");
     const max = (slot.kind === "video" ? MAX_VIDEO_MB : MAX_IMAGE_MB) * 1024 * 1024;
     if (file.size > max) return toast.error(`Fichier trop lourd (${slot.kind === "video" ? MAX_VIDEO_MB : MAX_IMAGE_MB} Mo maximum).`);
+    if (slot.kind === "image") {
+      const w = await imageWidth(file);
+      if (w < MIN_IMAGE_PX) return toast.error(`Photo trop petite (${w || "illisible"} px). Choisissez une photo d'au moins ${MIN_IMAGE_PX} px de large, sinon elle sera floue.`);
+    }
     setBusy(slot.key);
     try {
       const path = await uploadRestaurantFile(restaurant.id, file);
       const old = media[slot.key];
-      await save({ ...media, [slot.key]: path });
+      const next = { ...media, [slot.key]: path };
+      delete next[slot.key + POS_SUFFIX]; // nouveau fichier : cadrage recentré
+      await save(next);
       if (old) await deleteRestaurantFile(old);
       toast.success("Média remplacé");
     } catch (e: any) {
@@ -78,6 +101,7 @@ function TemplateMediaPage() {
     try {
       const next = { ...media };
       delete next[slot.key];
+      delete next[slot.key + POS_SUFFIX];
       await save(next);
       await deleteRestaurantFile(old);
       toast.success("Média d'origine rétabli");
@@ -85,6 +109,27 @@ function TemplateMediaPage() {
       toast.error(e.message ?? "Erreur");
     } finally {
       setBusy(null);
+    }
+  };
+
+  const setFocus = async (slot: MediaSlot, e: React.MouseEvent<HTMLDivElement>) => {
+    if (slot.kind !== "image" || !media[slot.key]) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = Math.round(((e.clientX - r.left) / r.width) * 100);
+    const y = Math.round(((e.clientY - r.top) / r.height) * 100);
+    try {
+      await save({ ...media, [slot.key + POS_SUFFIX]: `${x}% ${y}%` });
+    } catch (err: any) {
+      toast.error(err.message ?? "Erreur");
+    }
+  };
+  const resetFocus = async (slot: MediaSlot) => {
+    const next = { ...media };
+    delete next[slot.key + POS_SUFFIX];
+    try {
+      await save(next);
+    } catch (err: any) {
+      toast.error(err.message ?? "Erreur");
     }
   };
 
@@ -99,7 +144,9 @@ function TemplateMediaPage() {
         </h1>
         <p className="mt-2 text-sm text-muted-foreground max-w-2xl">
           Remplacez les photos et vidéos de présentation de votre site par les vôtres. Tout ce que vous ne
-          changez pas garde l'image d'origine, et vous pouvez revenir en arrière à tout moment.
+          changez pas garde l'image d'origine, et vous pouvez revenir en arrière à tout moment. Pour un beau
+          résultat : photos nettes d'au moins 800 px de large, le sujet bien visible. Les médias sur lesquels du
+          texte est posé directement ne sont pas modifiables, pour que votre site reste lisible.
         </p>
       </header>
 
@@ -130,7 +177,10 @@ function TemplateMediaPage() {
                   const locked = slot.kind === "video" && !canVideos;
                   return (
                     <div key={slot.key} className="rounded-2xl border border-border bg-card overflow-hidden">
-                      <div className="aspect-video bg-black/10 relative">
+                      <div
+                        className={`aspect-video bg-black/10 relative ${slot.kind === "image" && custom ? "cursor-crosshair" : ""}`}
+                        onClick={(e) => void setFocus(slot, e)}
+                      >
                         {slot.kind === "video" ? (
                           custom ? (
                             <StorageVideo path={custom} className="w-full h-full object-cover" />
@@ -138,10 +188,24 @@ function TemplateMediaPage() {
                             <video src={slotDefaultUrl(slot)} className="w-full h-full object-cover" muted playsInline preload="metadata" />
                           )
                         ) : custom ? (
-                          <StorageImage path={custom} alt={slot.label} className="w-full h-full object-cover" />
+                          <StorageImage
+                            path={custom}
+                            alt={slot.label}
+                            className="w-full h-full object-cover"
+                            style={{ objectPosition: media[slot.key + POS_SUFFIX] ?? "50% 50%" }}
+                          />
                         ) : (
                           <img src={slotDefaultUrl(slot)} alt={slot.label} className="w-full h-full object-cover" loading="lazy" />
                         )}
+                        {custom && slot.kind === "image" && media[slot.key + POS_SUFFIX] && (() => {
+                          const [px, py] = media[slot.key + POS_SUFFIX].split(" ");
+                          return (
+                            <span
+                              className="absolute w-5 h-5 -ml-2.5 -mt-2.5 rounded-full border-2 border-white bg-terracotta/70 shadow pointer-events-none"
+                              style={{ left: px, top: py }}
+                            />
+                          );
+                        })()}
                         {custom && (
                           <span className="absolute top-2 left-2 text-[10px] font-bold uppercase tracking-wider bg-terracotta text-white px-2 py-1 rounded-full">
                             Personnalisé
@@ -150,6 +214,16 @@ function TemplateMediaPage() {
                       </div>
                       <div className="p-4 space-y-3">
                         <p className="text-sm font-semibold leading-snug">{slot.label}</p>
+                        {slot.kind === "image" && custom && (
+                          <p className="text-xs text-muted-foreground">
+                            Cliquez sur la photo pour choisir la partie à garder visible.{" "}
+                            {media[slot.key + POS_SUFFIX] && (
+                              <button className="underline font-semibold" onClick={() => void resetFocus(slot)}>
+                                Recentrer
+                              </button>
+                            )}
+                          </p>
+                        )}
                         <div className="flex gap-2">
                           <label
                             className={`flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-white bg-terracotta ${
