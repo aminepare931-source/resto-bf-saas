@@ -308,6 +308,7 @@ function DashboardLayout() {
           {!isStaff && (
             <Link
               to="/auth/choisir-template"
+                search={{ template: undefined }}
               className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-muted-foreground hover:bg-surface-warm hover:text-terracotta transition-colors"
             >
               <LayoutTemplate className="w-[18px] h-[18px] shrink-0" />

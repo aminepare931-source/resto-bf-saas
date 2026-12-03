@@ -757,6 +757,7 @@ export function DashboardHome() {
             <div className="pt-2">
               <Link
                 to="/auth/choisir-template"
+                search={{ template: undefined }}
                 className="w-full py-2.5 rounded-xl border border-border hover:border-terracotta/40 bg-surface-warm text-xs font-bold text-foreground hover:text-terracotta transition-colors flex items-center justify-center gap-2"
               >
                 <Palette className="w-4 h-4" />

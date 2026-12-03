@@ -256,7 +256,7 @@ export function useOrderFlow({
       .insert({
         id: newOrderId,
         restaurant_id: restaurant.id,
-        table_number: tableNumber,
+        table_number: effectiveTable,
         customer_name: customer.name.trim() || null,
         customer_phone: customer.phone.trim() || null,
         notes: notes || null,
@@ -276,19 +276,14 @@ export function useOrderFlow({
       toast.error(error.message);
       return;
     }
-    const data = { id: newOrderId };
-
-    const orderId = (data as { id?: string } | null)?.id;
-    if (orderId) {
-      setLastOrderId(orderId);
-      setOrderStatus("new");
-      setStatusHistory([{ status: "new", time: new Date() }]);
-      localStorage.setItem(
-        trackingKey(restaurant.id),
-        JSON.stringify({ orderId, savedAt: Date.now() }),
-      );
-    }
-    toast.success("Commande envoyée à la cuisine ✓");
+    setLastOrderId(newOrderId);
+    setOrderStatus("new");
+    setStatusHistory([{ status: "new", time: new Date() }]);
+    localStorage.setItem(
+      trackingKey(restaurant.id),
+      JSON.stringify({ orderId: newOrderId, savedAt: Date.now() }),
+    );
+    toast.success("Commande envoyée à la cuisine");
     setDone(true);
   };
 
