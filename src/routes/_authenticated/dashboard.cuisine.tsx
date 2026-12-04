@@ -277,6 +277,11 @@ function CuisinePage() {
                       )}
                     </strong>
                     {order.status === "in_kitchen" && <Timer startTime={order.created_at} />}
+                    {order.payment_status === "paid" && (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider border bg-emerald-500/15 text-emerald-600 border-emerald-500/30">
+                        Payé
+                      </span>
+                    )}
                   </div>
                   {order.customer_name && (
                     <p className="text-xs text-muted-foreground">{order.customer_name}</p>

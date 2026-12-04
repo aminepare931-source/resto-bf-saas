@@ -144,6 +144,12 @@ function OrdersPage() {
               total: newOrder.total,
             });
           } else if (payload.eventType === "UPDATE") {
+            const upd = payload.new as unknown as Order;
+            if (upd.payment_status === "paid" && (payload.old as { payment_status?: string })?.payment_status !== "paid") {
+              toast.success(
+                `Paiement reçu : ${formatCurrency(upd.total)}${upd.table_number ? ` · Table ${upd.table_number}` : ""}`,
+              );
+            }
             setOrders((prev) =>
               prev.map((o) =>
                 o.id === (payload.new as Order).id ? (payload.new as unknown as Order) : o,
@@ -603,6 +609,11 @@ function OrdersPage() {
                         >
                           {ORDER_STATUS_LABEL[o.status]}
                         </span>
+                        {o.payment_status === "paid" && (
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider border bg-emerald-500/15 text-emerald-600 border-emerald-500/30">
+                            Payé
+                          </span>
+                        )}
                         <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
                           {o.source}
                         </span>
