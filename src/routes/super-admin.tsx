@@ -70,7 +70,6 @@ import { invalidatePlanFeatures } from "@/lib/plans";
 import { FEATURE_REGISTRY, FEATURE_BY_ID, type FeatureStatus } from "@/lib/features";
 import { RestaurantsManager } from "@/components/super-admin/RestaurantsManager";
 import { DataManager } from "@/components/super-admin/DataManager";
-import { PayoutsManager } from "@/components/super-admin/PayoutsManager";
 import { UsersManager } from "@/components/super-admin/UsersManager";
 
 export const Route = createFileRoute("/super-admin")({
@@ -374,7 +373,7 @@ function SuperAdminPage() {
 
 function SuperAdminDashboard() {
   const [tab, setTab] = useState<
-    "overview" | "restaurants" | "subscriptions" | "features" | "leads" | "data" | "users" | "payouts"
+    "overview" | "restaurants" | "subscriptions" | "features" | "leads" | "data" | "users"
   >("overview");
   const [restos, setRestos] = useState<Resto[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -615,7 +614,6 @@ function SuperAdminDashboard() {
               "leads",
               "data",
               "users",
-              "payouts",
             ] as const
           ).map((t) => (
             <button
@@ -635,9 +633,7 @@ function SuperAdminDashboard() {
                         ? `Demandes (${leads.length})`
                         : t === "data"
                           ? "Données"
-                          : t === "payouts"
-                            ? "Reversements"
-                            : "Comptes"}
+                          : "Comptes"}
             </button>
           ))}
         </div>
@@ -1068,7 +1064,6 @@ function SuperAdminDashboard() {
 
         {!loading && tab === "data" && <DataManager restos={restos} />}
         {!loading && tab === "users" && <UsersManager />}
-        {!loading && tab === "payouts" && <PayoutsManager />}
 
         {!loading && tab === "overview" && reservations.length > 0 && (
           <div className="mt-8 p-6 rounded-2xl border border-border bg-card shadow-card">

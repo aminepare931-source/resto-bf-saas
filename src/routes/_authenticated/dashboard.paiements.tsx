@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRestaurant } from "@/hooks/use-my-restaurant";
 import { toast } from "sonner";
-import { usePlanAccess } from "@/lib/plans";
 import { OnlinePaymentSettings } from "@/components/dashboard/OnlinePaymentSettings";
 
 export const Route = createFileRoute("/_authenticated/dashboard/paiements")({
@@ -57,7 +56,6 @@ const METHOD_COLORS: Record<string, string> = {
 
 function PaiementsPage() {
   const { restaurant: r, loading: loadingResto } = useMyRestaurant();
-  const { has } = usePlanAccess(r?.plan);
   const [payments, setPayments] = useState<(PaymentCode & { order?: OrderInfo })[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "used" | "unused">("all");
@@ -190,18 +188,6 @@ function PaiementsPage() {
           {showConfig ? "Fermer" : "Configurer"}
         </button>
       </div>
-
-      {has("paiement-en-ligne") ? (
-        <OnlinePaymentSettings />
-      ) : (
-        <div className="mb-8 p-6 rounded-xl border border-border bg-card">
-          <h2 className="text-lg font-semibold">Paiement en ligne</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Vos clients paient leur commande depuis leur téléphone et l'argent est reversé
-            automatiquement sur votre numéro. Disponible avec la formule Premium VIP.
-          </p>
-        </div>
-      )}
 
       {/* Configuration des moyens de paiement */}
       {showConfig && (
@@ -447,6 +433,8 @@ function PaiementsPage() {
           Exporter CSV
         </button>
       </div>
+
+      <OnlinePaymentSettings />
     </div>
   );
 }

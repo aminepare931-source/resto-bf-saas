@@ -6,7 +6,7 @@ export const Route = createFileRoute("/api/geniuspay/platform")({
     handlers: {
       POST: async ({ request }: { request: Request }) => {
         const { platformCreds, verifyWebhook } = await import("@/lib/geniuspay.server");
-        const { settlePayment, settlePayout } = await import("@/lib/payments.server");
+        const { settlePayment } = await import("@/lib/payments.server");
         const creds = platformCreds();
         if (!creds) return new Response("not configured", { status: 503 });
         const raw = await request.text();
@@ -19,19 +19,8 @@ export const Route = createFileRoute("/api/geniuspay/platform")({
         } catch {
           return new Response("bad json", { status: 400 });
         }
-        const ev = String(body?.event ?? "");
-        if (ev === "payout.completed" || ev === "payout.failed") {
-          const pr = body?.data?.payout?.reference ?? body?.data?.reference;
-          if (typeof pr === "string")
-            await settlePayout(pr, ev === "payout.completed" ? "completed" : "failed");
-          return new Response("ok", { status: 200 });
-        }
-        if (ev.startsWith("payout.") || ev.startsWith("batch.") || ev.startsWith("cashout.")) {
-          return new Response("ok", { status: 200 });
-        }
         const reference = body?.data?.reference ?? body?.reference ?? body?.payment?.reference;
-        if (typeof reference === "string")
-          await settlePayment(reference, { collectedBy: "platform" });
+        if (typeof reference === "string") await settlePayment(reference, { kind: "subscription" });
         return new Response("ok", { status: 200 });
       },
     },

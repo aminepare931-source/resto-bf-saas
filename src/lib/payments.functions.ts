@@ -23,9 +23,6 @@ export const savePaymentSettings = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .maybeSingle();
     if (!r) throw new Error("Restaurant introuvable");
-    const { onlinePaymentAllowed } = await import("@/lib/payments.server");
-    if (!(await onlinePaymentAllowed(r.id)))
-      throw new Error("Le paiement en ligne est réservé à la formule Premium");
     const sb = supabaseAdmin as any;
     const { error } = await sb.from("restaurant_payment_settings").upsert({
       restaurant_id: r.id,
@@ -117,19 +114,10 @@ export const startOrderPayment = createServerFn({ method: "POST" })
       .select("id, name, slug, online_payments_enabled")
       .eq("id", order.restaurant_id)
       .single();
-    const { onlinePaymentAllowed } = await import("@/lib/payments.server");
-    if (!resto?.online_payments_enabled || !(await onlinePaymentAllowed(resto.id)))
+    if (!resto?.online_payments_enabled)
       throw new Error("Le paiement en ligne n'est pas disponible pour ce restaurant");
-    const { data: st } = await sb
-      .from("restaurant_payment_settings")
-      .select("mode")
-      .eq("restaurant_id", resto.id)
-      .maybeSingle();
-    const byPlatform = st?.mode === "platform";
-    const { platformCreds } = await import("@/lib/geniuspay.server");
-    const creds = byPlatform ? platformCreds() : await restaurantCreds(resto.id);
+    const creds = await restaurantCreds(resto.id);
     if (!creds) throw new Error("Le paiement en ligne n'est pas configuré");
-    const pct = Math.max(0, Math.min(20, Number(process.env.PLATFORM_FEE_PERCENT || 0)));
 
     const origin = originOf(getRequest());
     const back = `${origin}/${resto.slug}`;
@@ -152,8 +140,7 @@ export const startOrderPayment = createServerFn({ method: "POST" })
       restaurant_id: resto.id,
       order_id: order.id,
       amount,
-      collected_by: byPlatform ? "platform" : "restaurant",
-      fee: byPlatform ? Math.round((amount * pct) / 100) : 0,
+      collected_by: "restaurant",
       reference: gp.reference,
       status: "pending",
     });
@@ -248,140 +235,5 @@ export const refreshOrderPayment = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false })
       .limit(3);
     for (const p of rows ?? []) await settlePayment(p.reference, { kind: "order" });
-    return { ok: true };
-  });
-
-/** Le restaurateur active l'encaissement par RestoBF : il ne donne que son numéro de réception. */
-export const enablePlatformCollection = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator(
-    z.object({
-      method: z.enum(["orange_money", "moov_money", "wave"]),
-      phone: z
-        .string()
-        .trim()
-        .regex(/^[0-9+ ]{8,16}$/, "Numéro invalide"),
-    }),
-  )
-  .handler(async ({ data, context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { platformCreds } = await import("@/lib/geniuspay.server");
-    if (!platformCreds()) throw new Error("Le paiement en ligne n'est pas encore disponible");
-    const { data: r } = await context.supabase
-      .from("restaurants")
-      .select("id")
-      .eq("user_id", context.userId)
-      .maybeSingle();
-    if (!r) throw new Error("Restaurant introuvable");
-    const { onlinePaymentAllowed } = await import("@/lib/payments.server");
-    if (!(await onlinePaymentAllowed(r.id)))
-      throw new Error("Le paiement en ligne est réservé à la formule Premium");
-    const sb = supabaseAdmin as any;
-    const { error } = await sb.from("restaurant_payment_settings").upsert({
-      restaurant_id: r.id,
-      api_key: null,
-      api_secret: null,
-      webhook_secret: null,
-      sandbox: false,
-      mode: "platform",
-      payout_method: data.method,
-      payout_phone: data.phone,
-      updated_at: new Date().toISOString(),
-    });
-    if (error) throw new Error("Enregistrement impossible");
-    await sb.from("restaurants").update({ online_payments_enabled: true }).eq("id", r.id);
-    return { ok: true };
-  });
-
-async function assertSuperAdmin(context: { supabase: any; userId: string }) {
-  const { data } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "super_admin",
-  });
-  if (data !== true) throw new Error("Accès refusé");
-}
-
-/** Super admin : sommes dues à chaque restaurant (encaissé par RestoBF moins reversé). */
-export const getPayoutOverview = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    await assertSuperAdmin(context);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const sb = supabaseAdmin as any;
-    const [{ data: pays }, { data: outs }, { data: sets }, { data: restos }] = await Promise.all([
-      sb
-        .from("online_payments")
-        .select("restaurant_id, amount, fee")
-        .eq("kind", "order")
-        .eq("collected_by", "platform")
-        .eq("status", "paid"),
-      sb.from("restaurant_payouts").select("restaurant_id, amount").neq("status", "failed"),
-      sb
-        .from("restaurant_payment_settings")
-        .select("restaurant_id, payout_method, payout_phone")
-        .eq("mode", "platform"),
-      sb.from("restaurants").select("id, name"),
-    ]);
-    const nameOf = new Map<string, string>((restos ?? []).map((x: any) => [x.id, x.name]));
-    const rows = new Map<
-      string,
-      {
-        id: string;
-        name: string;
-        collected: number;
-        paidOut: number;
-        method: string | null;
-        phone: string | null;
-      }
-    >();
-    const row = (id: string) => {
-      if (!rows.has(id))
-        rows.set(id, {
-          id,
-          name: nameOf.get(id) ?? id,
-          collected: 0,
-          paidOut: 0,
-          method: null,
-          phone: null,
-        });
-      return rows.get(id)!;
-    };
-    for (const p of pays ?? []) row(p.restaurant_id).collected += Number(p.amount) - Number(p.fee);
-    for (const o of outs ?? []) row(o.restaurant_id).paidOut += Number(o.amount);
-    for (const st of sets ?? []) {
-      const x = row(st.restaurant_id);
-      x.method = st.payout_method;
-      x.phone = st.payout_phone;
-    }
-    return [...rows.values()].map((x) => ({ ...x, due: x.collected - x.paidOut }));
-  });
-
-export const recordPayout = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator(
-    z.object({
-      restaurantId: z.string().uuid(),
-      amount: z.number().int().min(1).max(100_000_000),
-      note: z.string().max(200).optional(),
-    }),
-  )
-  .handler(async ({ data, context }) => {
-    await assertSuperAdmin(context);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await (supabaseAdmin as any).from("restaurant_payouts").insert({
-      restaurant_id: data.restaurantId,
-      amount: data.amount,
-      note: data.note || null,
-    });
-    if (error) throw new Error("Enregistrement impossible");
-    return { ok: true };
-  });
-
-export const retryPayouts = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    await assertSuperAdmin(context);
-    const { retryAutoPayouts } = await import("@/lib/payments.server");
-    await retryAutoPayouts();
     return { ok: true };
   });
