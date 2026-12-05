@@ -17,6 +17,7 @@ import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as OfflineRouteImport } from './routes/offline'
 import { Route as SuperAdminRouteImport } from './routes/super-admin'
+import { Route as SlugActualitesRouteImport } from './routes/$slug_.actualites'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
 import { Route as AuthAbonnementRouteImport } from './routes/auth/abonnement'
@@ -27,9 +28,11 @@ import { Route as AuthInscriptionRouteImport } from './routes/auth/inscription'
 import { Route as AuthStaffLoginRouteImport } from './routes/auth/staff-login'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAbonnementRouteImport } from './routes/_authenticated/dashboard.abonnement'
+import { Route as AuthenticatedDashboardActualitesRouteImport } from './routes/_authenticated/dashboard.actualites'
 import { Route as AuthenticatedDashboardAvisRouteImport } from './routes/_authenticated/dashboard.avis'
 import { Route as AuthenticatedDashboardChatRouteImport } from './routes/_authenticated/dashboard.chat'
 import { Route as AuthenticatedDashboardCommandesRouteImport } from './routes/_authenticated/dashboard.commandes'
+import { Route as AuthenticatedDashboardComptabiliteRouteImport } from './routes/_authenticated/dashboard.comptabilite'
 import { Route as AuthenticatedDashboardContenuRouteImport } from './routes/_authenticated/dashboard.contenu'
 import { Route as AuthenticatedDashboardCuisineRouteImport } from './routes/_authenticated/dashboard.cuisine'
 import { Route as AuthenticatedDashboardFacturationRouteImport } from './routes/_authenticated/dashboard.facturation'
@@ -88,6 +91,11 @@ const SuperAdminRoute = SuperAdminRouteImport.update({
   path: '/super-admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SlugActualitesRoute = SlugActualitesRouteImport.update({
+  id: '/$slug_/actualites',
+  path: '/$slug/actualites',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -140,6 +148,12 @@ const AuthenticatedDashboardAbonnementRoute =
     path: '/abonnement',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardActualitesRoute =
+  AuthenticatedDashboardActualitesRouteImport.update({
+    id: '/actualites',
+    path: '/actualites',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardAvisRoute =
   AuthenticatedDashboardAvisRouteImport.update({
     id: '/avis',
@@ -156,6 +170,12 @@ const AuthenticatedDashboardCommandesRoute =
   AuthenticatedDashboardCommandesRouteImport.update({
     id: '/commandes',
     path: '/commandes',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardComptabiliteRoute =
+  AuthenticatedDashboardComptabiliteRouteImport.update({
+    id: '/comptabilite',
+    path: '/comptabilite',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardContenuRoute =
@@ -274,6 +294,7 @@ export interface FileRoutesByFullPath {
   '/mentions-legales': typeof MentionsLegalesRoute
   '/offline': typeof OfflineRoute
   '/super-admin': typeof SuperAdminRoute
+  '/$slug/actualites': typeof SlugActualitesRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/auth/abonnement': typeof AuthAbonnementRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -283,9 +304,11 @@ export interface FileRoutesByFullPath {
   '/auth/staff-login': typeof AuthStaffLoginRoute
   '/auth/': typeof AuthIndexRoute
   '/dashboard/abonnement': typeof AuthenticatedDashboardAbonnementRoute
+  '/dashboard/actualites': typeof AuthenticatedDashboardActualitesRoute
   '/dashboard/avis': typeof AuthenticatedDashboardAvisRoute
   '/dashboard/chat': typeof AuthenticatedDashboardChatRoute
   '/dashboard/commandes': typeof AuthenticatedDashboardCommandesRoute
+  '/dashboard/comptabilite': typeof AuthenticatedDashboardComptabiliteRoute
   '/dashboard/contenu': typeof AuthenticatedDashboardContenuRoute
   '/dashboard/cuisine': typeof AuthenticatedDashboardCuisineRoute
   '/dashboard/facturation': typeof AuthenticatedDashboardFacturationRoute
@@ -314,6 +337,7 @@ export interface FileRoutesByTo {
   '/mentions-legales': typeof MentionsLegalesRoute
   '/offline': typeof OfflineRoute
   '/super-admin': typeof SuperAdminRoute
+  '/$slug/actualites': typeof SlugActualitesRoute
   '/auth/abonnement': typeof AuthAbonnementRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/choisir-template': typeof AuthChoisirTemplateRoute
@@ -322,9 +346,11 @@ export interface FileRoutesByTo {
   '/auth/staff-login': typeof AuthStaffLoginRoute
   '/auth': typeof AuthIndexRoute
   '/dashboard/abonnement': typeof AuthenticatedDashboardAbonnementRoute
+  '/dashboard/actualites': typeof AuthenticatedDashboardActualitesRoute
   '/dashboard/avis': typeof AuthenticatedDashboardAvisRoute
   '/dashboard/chat': typeof AuthenticatedDashboardChatRoute
   '/dashboard/commandes': typeof AuthenticatedDashboardCommandesRoute
+  '/dashboard/comptabilite': typeof AuthenticatedDashboardComptabiliteRoute
   '/dashboard/contenu': typeof AuthenticatedDashboardContenuRoute
   '/dashboard/cuisine': typeof AuthenticatedDashboardCuisineRoute
   '/dashboard/facturation': typeof AuthenticatedDashboardFacturationRoute
@@ -355,6 +381,7 @@ export interface FileRoutesById {
   '/mentions-legales': typeof MentionsLegalesRoute
   '/offline': typeof OfflineRoute
   '/super-admin': typeof SuperAdminRoute
+  '/$slug_/actualites': typeof SlugActualitesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/auth/abonnement': typeof AuthAbonnementRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -364,9 +391,11 @@ export interface FileRoutesById {
   '/auth/staff-login': typeof AuthStaffLoginRoute
   '/auth/': typeof AuthIndexRoute
   '/_authenticated/dashboard/abonnement': typeof AuthenticatedDashboardAbonnementRoute
+  '/_authenticated/dashboard/actualites': typeof AuthenticatedDashboardActualitesRoute
   '/_authenticated/dashboard/avis': typeof AuthenticatedDashboardAvisRoute
   '/_authenticated/dashboard/chat': typeof AuthenticatedDashboardChatRoute
   '/_authenticated/dashboard/commandes': typeof AuthenticatedDashboardCommandesRoute
+  '/_authenticated/dashboard/comptabilite': typeof AuthenticatedDashboardComptabiliteRoute
   '/_authenticated/dashboard/contenu': typeof AuthenticatedDashboardContenuRoute
   '/_authenticated/dashboard/cuisine': typeof AuthenticatedDashboardCuisineRoute
   '/_authenticated/dashboard/facturation': typeof AuthenticatedDashboardFacturationRoute
@@ -397,6 +426,7 @@ export interface FileRouteTypes {
     | '/mentions-legales'
     | '/offline'
     | '/super-admin'
+    | '/$slug/actualites'
     | '/dashboard'
     | '/auth/abonnement'
     | '/auth/callback'
@@ -406,9 +436,11 @@ export interface FileRouteTypes {
     | '/auth/staff-login'
     | '/auth/'
     | '/dashboard/abonnement'
+    | '/dashboard/actualites'
     | '/dashboard/avis'
     | '/dashboard/chat'
     | '/dashboard/commandes'
+    | '/dashboard/comptabilite'
     | '/dashboard/contenu'
     | '/dashboard/cuisine'
     | '/dashboard/facturation'
@@ -437,6 +469,7 @@ export interface FileRouteTypes {
     | '/mentions-legales'
     | '/offline'
     | '/super-admin'
+    | '/$slug/actualites'
     | '/auth/abonnement'
     | '/auth/callback'
     | '/auth/choisir-template'
@@ -445,9 +478,11 @@ export interface FileRouteTypes {
     | '/auth/staff-login'
     | '/auth'
     | '/dashboard/abonnement'
+    | '/dashboard/actualites'
     | '/dashboard/avis'
     | '/dashboard/chat'
     | '/dashboard/commandes'
+    | '/dashboard/comptabilite'
     | '/dashboard/contenu'
     | '/dashboard/cuisine'
     | '/dashboard/facturation'
@@ -477,6 +512,7 @@ export interface FileRouteTypes {
     | '/mentions-legales'
     | '/offline'
     | '/super-admin'
+    | '/$slug_/actualites'
     | '/_authenticated/dashboard'
     | '/auth/abonnement'
     | '/auth/callback'
@@ -486,9 +522,11 @@ export interface FileRouteTypes {
     | '/auth/staff-login'
     | '/auth/'
     | '/_authenticated/dashboard/abonnement'
+    | '/_authenticated/dashboard/actualites'
     | '/_authenticated/dashboard/avis'
     | '/_authenticated/dashboard/chat'
     | '/_authenticated/dashboard/commandes'
+    | '/_authenticated/dashboard/comptabilite'
     | '/_authenticated/dashboard/contenu'
     | '/_authenticated/dashboard/cuisine'
     | '/_authenticated/dashboard/facturation'
@@ -519,6 +557,7 @@ export interface RootRouteChildren {
   MentionsLegalesRoute: typeof MentionsLegalesRoute
   OfflineRoute: typeof OfflineRoute
   SuperAdminRoute: typeof SuperAdminRoute
+  SlugActualitesRoute: typeof SlugActualitesRoute
   AuthAbonnementRoute: typeof AuthAbonnementRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthChoisirTemplateRoute: typeof AuthChoisirTemplateRoute
@@ -586,6 +625,13 @@ declare module '@tanstack/react-router' {
       path: '/super-admin'
       fullPath: '/super-admin'
       preLoaderRoute: typeof SuperAdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$slug_/actualites': {
+      id: '/$slug_/actualites'
+      path: '/$slug/actualites'
+      fullPath: '/$slug/actualites'
+      preLoaderRoute: typeof SlugActualitesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/dashboard': {
@@ -658,6 +704,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardAbonnementRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/actualites': {
+      id: '/_authenticated/dashboard/actualites'
+      path: '/actualites'
+      fullPath: '/dashboard/actualites'
+      preLoaderRoute: typeof AuthenticatedDashboardActualitesRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/avis': {
       id: '/_authenticated/dashboard/avis'
       path: '/avis'
@@ -677,6 +730,13 @@ declare module '@tanstack/react-router' {
       path: '/commandes'
       fullPath: '/dashboard/commandes'
       preLoaderRoute: typeof AuthenticatedDashboardCommandesRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/comptabilite': {
+      id: '/_authenticated/dashboard/comptabilite'
+      path: '/comptabilite'
+      fullPath: '/dashboard/comptabilite'
+      preLoaderRoute: typeof AuthenticatedDashboardComptabiliteRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/contenu': {
@@ -810,9 +870,11 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardAbonnementRoute: typeof AuthenticatedDashboardAbonnementRoute
+  AuthenticatedDashboardActualitesRoute: typeof AuthenticatedDashboardActualitesRoute
   AuthenticatedDashboardAvisRoute: typeof AuthenticatedDashboardAvisRoute
   AuthenticatedDashboardChatRoute: typeof AuthenticatedDashboardChatRoute
   AuthenticatedDashboardCommandesRoute: typeof AuthenticatedDashboardCommandesRoute
+  AuthenticatedDashboardComptabiliteRoute: typeof AuthenticatedDashboardComptabiliteRoute
   AuthenticatedDashboardContenuRoute: typeof AuthenticatedDashboardContenuRoute
   AuthenticatedDashboardCuisineRoute: typeof AuthenticatedDashboardCuisineRoute
   AuthenticatedDashboardFacturationRoute: typeof AuthenticatedDashboardFacturationRoute
@@ -836,9 +898,13 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
   {
     AuthenticatedDashboardAbonnementRoute:
       AuthenticatedDashboardAbonnementRoute,
+    AuthenticatedDashboardActualitesRoute:
+      AuthenticatedDashboardActualitesRoute,
     AuthenticatedDashboardAvisRoute: AuthenticatedDashboardAvisRoute,
     AuthenticatedDashboardChatRoute: AuthenticatedDashboardChatRoute,
     AuthenticatedDashboardCommandesRoute: AuthenticatedDashboardCommandesRoute,
+    AuthenticatedDashboardComptabiliteRoute:
+      AuthenticatedDashboardComptabiliteRoute,
     AuthenticatedDashboardContenuRoute: AuthenticatedDashboardContenuRoute,
     AuthenticatedDashboardCuisineRoute: AuthenticatedDashboardCuisineRoute,
     AuthenticatedDashboardFacturationRoute:
@@ -887,6 +953,7 @@ const rootRouteChildren: RootRouteChildren = {
   MentionsLegalesRoute: MentionsLegalesRoute,
   OfflineRoute: OfflineRoute,
   SuperAdminRoute: SuperAdminRoute,
+  SlugActualitesRoute: SlugActualitesRoute,
   AuthAbonnementRoute: AuthAbonnementRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthChoisirTemplateRoute: AuthChoisirTemplateRoute,

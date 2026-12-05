@@ -24,6 +24,8 @@ import {
   Palette,
   BarChart3,
   Package,
+  Calculator,
+  Newspaper,
   Brush,
   ReceiptText,
   CreditCard,
@@ -74,6 +76,8 @@ const adminNav: NavItem[] = [
   { to: "/dashboard/medias", label: "Médias du template", icon: ImagePlus },
   { to: "/dashboard/statistiques", label: "Statistiques", icon: BarChart3 },
   { to: "/dashboard/stocks", label: "Stocks", icon: Package },
+  { to: "/dashboard/comptabilite", label: "Comptabilité", icon: Calculator },
+  { to: "/dashboard/actualites", label: "Actualités", icon: Newspaper },
   { to: "/dashboard/contenu", label: "Contenu & branding", icon: Brush },
   { to: "/dashboard/facturation", label: "Facturation", icon: ReceiptText },
   { to: "/dashboard/paiements", label: "Paiements", icon: CreditCard },
@@ -135,6 +139,8 @@ const ROUTE_FEATURES: Record<string, { label: string; features: string[] }> = {
     features: ["stats-essentielles", "stats-basiques", "stats-avancees"],
   },
   "/dashboard/stocks": { label: "Gestion des stocks", features: ["gestion-stocks"] },
+  "/dashboard/comptabilite": { label: "Comptabilité", features: ["comptabilite"] },
+  "/dashboard/actualites": { label: "Actualités", features: ["blog-actualites"] },
   "/dashboard/contenu": {
     label: "Contenu & branding",
     features: [

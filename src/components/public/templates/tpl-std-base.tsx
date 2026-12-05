@@ -12,6 +12,7 @@ import {
   fmtPrice,
   groupByCategory,
 } from "../shared";
+import { SocialBar, socialItems } from "@/components/public/SocialBar";
 import { usePlanAccess } from "@/lib/plans";
 import { StorageImage } from "@/components/StorageImage";
 import { StorageVideo } from "@/components/StorageVideo";
@@ -151,13 +152,7 @@ export function StdTemplate({
     image: items.find((i) => i.image_url)?.image_url ?? null,
   }));
   const aboutImage = gallery[1]?.image_url ?? gallery[0]?.image_url ?? null;
-  const socials = (
-    [
-      ["Facebook", restaurant.social_links?.facebook],
-      ["Instagram", restaurant.social_links?.instagram],
-      ["TikTok", restaurant.social_links?.tiktok],
-    ] as [string, string | undefined][]
-  ).filter(([, url]) => !!url && /^https?:\/\//.test(url as string)) as [string, string][];
+  const socials = socialItems(restaurant.social_links, restaurant.whatsapp);
   const hours = restaurant.hours?.trim() || null;
   const hoursShort = hours ? hours.split("\n")[0] : null;
 
@@ -831,20 +826,20 @@ export function StdTemplate({
           className="rounded-2xl p-5 text-center text-[11px] flex flex-col gap-1"
           style={{ background: p.surface, color: p.textMuted }}
         >
-          {socials.length > 0 && (
-            <div className="flex justify-center gap-4 mb-1 text-[12px] font-semibold">
-              {socials.map(([label, url]) => (
-                <a
-                  key={label}
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: p.primary }}
-                >
-                  {label}
-                </a>
-              ))}
-            </div>
+          <SocialBar
+            items={socials}
+            size={18}
+            className="flex justify-center gap-4 mb-1"
+            style={{ color: p.primary }}
+          />
+          {restaurant.has_blog && restaurant.slug && (
+            <a
+              href={`/${restaurant.slug}/actualites`}
+              className="font-semibold text-[12px] mb-1"
+              style={{ color: p.primary }}
+            >
+              Actualités
+            </a>
           )}
           <span>
             © {new Date().getFullYear()} {restaurant.name}. Tous droits réservés.

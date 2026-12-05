@@ -43,7 +43,15 @@ export type PublicRestaurant = {
   font_family?: string | null;
   /** Médias personnalisés des templates : { "premium-motion/cafe/convive.webp": "<chemin storage>" } */
   template_media?: Record<string, string> | null;
-  social_links?: { facebook?: string; instagram?: string; tiktok?: string } | null;
+  slug?: string;
+  has_blog?: boolean;
+  social_links?: {
+    facebook?: string;
+    instagram?: string;
+    tiktok?: string;
+    youtube?: string;
+    x?: string;
+  } | null;
 };
 
 export type PublicMenuItem = {

@@ -49,6 +49,7 @@ function PublicRestaurantPage() {
   const [restaurant, setRestaurant] = useState<PublicRestaurant | null>(null);
   const [menu, setMenu] = useState<PublicMenuItem[]>([]);
   const [reviews, setReviews] = useState<PublicReview[]>([]);
+  const [blogCount, setBlogCount] = useState(0);
   const [gallery, setGallery] = useState<PublicGalleryImage[]>([]);
   const [videos, setVideos] = useState<PublicGalleryImage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -168,6 +169,9 @@ function PublicRestaurantPage() {
         primary_color: rRaw.primary_color ?? null,
         font_family: rRaw.font_family ?? null,
         social_links: rRaw.social_links ?? null,
+        template_media: rRaw.template_media ?? null,
+        online_payments_enabled: rRaw.online_payments_enabled ?? false,
+        slug,
         // Le vrai forfait, plus de "premium" forcé
         plan: rRaw.plan ?? "basique",
         // ?tpl= = aperçu explicite ; sinon template de la base, borné au forfait
@@ -175,7 +179,7 @@ function PublicRestaurantPage() {
       });
 
       try {
-        const [m, rev, g] = await Promise.all([
+        const [m, rev, g, blog] = await Promise.all([
           supabase
             .from("menu_items")
             .select("id, category, name, description, price, image_url, available")
@@ -195,7 +199,13 @@ function PublicRestaurantPage() {
             .select("id, image_url, caption, media_type")
             .eq("restaurant_id", rRaw.id)
             .order("position"),
+          supabase
+            .from("blog_posts" as never)
+            .select("id", { count: "exact", head: true })
+            .eq("restaurant_id", rRaw.id)
+            .eq("published", true),
         ]);
+        setBlogCount((blog as { count?: number | null }).count ?? 0);
         if (!isMounted) return;
         setMenu((m.data ?? []) as PublicMenuItem[]);
         setReviews((rev.data ?? []) as PublicReview[]);
@@ -338,6 +348,7 @@ function PublicRestaurantPage() {
                   about_text: access.has("contenu-branding") ? restaurant.about_text : null,
                   template_media: access.has("contenu-branding") ? restaurant.template_media : null,
                   social_links: access.has("reseaux-sociaux") ? restaurant.social_links : null,
+                  has_blog: access.has("blog-actualites") && blogCount > 0,
                 },
                 menu: gatedMenu,
                 reviews: showReviews ? reviews : [],

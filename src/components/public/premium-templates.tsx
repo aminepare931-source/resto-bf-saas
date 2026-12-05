@@ -1,3 +1,4 @@
+import { SocialBar, socialItems } from "@/components/public/SocialBar";
 import { useEffect, useMemo, useState, useRef } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import * as QRCode from "qrcode";
@@ -1098,6 +1099,14 @@ function PremiumRestaurantTemplate({
         <div>
           <a href={`tel:${restaurant.phone}`}>{restaurant.phone}</a>
           <a href={`mailto:${restaurant.email}`}>{restaurant.email}</a>
+          {restaurant.has_blog && restaurant.slug && (
+            <a href={`/${restaurant.slug}/actualites`}>Actualités</a>
+          )}
+          <SocialBar
+            items={socialItems(restaurant.social_links, restaurant.whatsapp)}
+            size={18}
+            className="premium-social"
+          />
         </div>
       </footer>
 
@@ -1941,6 +1950,8 @@ const PREMIUM_CSS = `
 .premium-review-form{padding:26px;margin-top:30px;max-width:760px}
 .premium-footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:40px clamp(18px,5vw,72px);border-top:1px solid var(--pr-border);background:var(--pr-bg)}
 .premium-footer strong{display:block;font-family:var(--pr-serif);font-size:32px;color:var(--pr-accent)}
+.premium-social{display:flex;gap:14px;margin-top:12px}
+.premium-footer .premium-social a{display:grid;place-items:center;margin:0;color:var(--pr-accent)}
 .premium-footer span,.premium-footer a{display:block;color:var(--pr-muted);text-decoration:none;margin-top:6px}
 
 .premium-mobile-bar{display:none;position:fixed;bottom:0;left:0;right:0;z-index:50;background:color-mix(in oklab,var(--pr-bg) 96%,transparent);border-top:1px solid var(--pr-border);padding:10px 16px;justify-content:space-around;align-items:center}

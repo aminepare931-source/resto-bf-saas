@@ -1,3 +1,4 @@
+import { SocialBar, socialItems } from "@/components/public/SocialBar";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { m as mu, isOverridden, ps } from "@/lib/template-media";
 import type { CSSProperties, ReactNode } from "react";
@@ -2927,28 +2928,7 @@ export function FastfoodShell({ restaurant, menu, reviews, gallery, videos, view
       <footer className="ff-footer">
         <div className="ff-stripe" aria-hidden />
         <div className="ff-footer-in">
-          <div className="ff-social">
-            {social?.facebook && (
-              <a href={social.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-                <Facebook size={22} />
-              </a>
-            )}
-            {social?.instagram && (
-              <a href={social.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-                <Instagram size={22} />
-              </a>
-            )}
-            {social?.tiktok && (
-              <a href={social.tiktok} target="_blank" rel="noopener noreferrer" aria-label="TikTok">
-                <Youtube size={22} />
-              </a>
-            )}
-            {waHref && (
-              <a href={waHref} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">
-                <MessageCircle size={22} />
-              </a>
-            )}
-          </div>
+          <SocialBar className="ff-social" items={socialItems(social, restaurant.whatsapp)} size={22} />
           <nav className="ff-flinks" aria-label="Liens du pied de page">
             {[...NAV_LINKS, { k: "reservation" as ViewKey, label: "Réservation" }].map((l) => (
               <a key={l.k} href={viewHref(l.k)}>
@@ -2956,6 +2936,9 @@ export function FastfoodShell({ restaurant, menu, reviews, gallery, videos, view
               </a>
             ))}
             <a href={`tel:${restaurant.phone}`}>Contact</a>
+            {restaurant.has_blog && restaurant.slug && (
+              <a href={`/${restaurant.slug}/actualites`}>Actualités</a>
+            )}
           </nav>
           <div className="ff-where">
             <span>

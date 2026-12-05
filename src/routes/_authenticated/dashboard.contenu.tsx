@@ -1,3 +1,4 @@
+import { SOCIAL_KEYS, SOCIAL_META } from "@/components/public/SocialBar";
 import { usePlanAccess } from "@/lib/plans";
 import { useMyRestaurant } from "@/hooks/use-my-restaurant";
 import { createFileRoute } from "@tanstack/react-router";
@@ -11,7 +12,13 @@ export const Route = createFileRoute("/_authenticated/dashboard/contenu")({
   component: ContentPage,
 });
 
-type SocialLinks = { facebook?: string; instagram?: string; tiktok?: string };
+type SocialLinks = {
+  facebook?: string;
+  instagram?: string;
+  tiktok?: string;
+  youtube?: string;
+  x?: string;
+};
 
 const FONTS = [
   "Inter",
@@ -43,7 +50,7 @@ function ContentPage() {
     font_family: "Inter",
     invoice_prefix: "FACT",
     invoice_footer: "",
-    social_links: { facebook: "", instagram: "", tiktok: "" } as SocialLinks,
+    social_links: { facebook: "", instagram: "", tiktok: "", youtube: "", x: "" } as SocialLinks,
   });
 
   useEffect(() => {
@@ -242,30 +249,22 @@ function ContentPage() {
 
         {canSocial && (
           <Section title="Réseaux sociaux">
-            <Field
-              label="Facebook"
-              value={form.social_links.facebook ?? ""}
-              onChange={(v) =>
-                setForm((f) => ({ ...f, social_links: { ...f.social_links, facebook: v } }))
-              }
-              placeholder="https://facebook.com/..."
-            />
-            <Field
-              label="Instagram"
-              value={form.social_links.instagram ?? ""}
-              onChange={(v) =>
-                setForm((f) => ({ ...f, social_links: { ...f.social_links, instagram: v } }))
-              }
-              placeholder="https://instagram.com/..."
-            />
-            <Field
-              label="TikTok"
-              value={form.social_links.tiktok ?? ""}
-              onChange={(v) =>
-                setForm((f) => ({ ...f, social_links: { ...f.social_links, tiktok: v } }))
-              }
-              placeholder="https://tiktok.com/@..."
-            />
+            <p className="text-xs text-muted-foreground mb-2">
+              Collez le lien de votre page ou écrivez simplement votre nom (@moncompte). Les boutons
+              apparaissent sur votre site, et vos clients vont directement sur vos réseaux. WhatsApp
+              utilise le numéro de vos Paramètres.
+            </p>
+            {SOCIAL_KEYS.map((k) => (
+              <Field
+                key={k}
+                label={SOCIAL_META[k].label}
+                value={form.social_links[k] ?? ""}
+                onChange={(v) =>
+                  setForm((f) => ({ ...f, social_links: { ...f.social_links, [k]: v } }))
+                }
+                placeholder={SOCIAL_META[k].placeholder}
+              />
+            ))}
           </Section>
         )}
 
