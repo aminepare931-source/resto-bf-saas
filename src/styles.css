@@ -96,7 +96,9 @@
     overflow-x: hidden;
   }
   body {
-    overflow-x: hidden;
+    /* clip (et non hidden) : hidden transformait body en conteneur de défilement,
+       ce qui cassait position: sticky (la barre latérale du tableau de bord défilait avec la page) */
+    overflow-x: clip;
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);

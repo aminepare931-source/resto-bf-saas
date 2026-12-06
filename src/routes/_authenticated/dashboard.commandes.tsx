@@ -36,6 +36,7 @@ import {
 import { PaymentCodeModal } from "@/components/admin/PaymentCodeModal";
 import { KitchenTicket } from "@/components/admin/KitchenTicket";
 import { announceNewOrder, isVoiceMuted, setVoiceMuted } from "@/lib/voice";
+import { isStaffSession, staffRpc, useStaffPolling } from "@/lib/staff-api";
 
 export const Route = createFileRoute("/_authenticated/dashboard/commandes")({
   component: OrdersPage,
@@ -63,6 +64,8 @@ function OrdersPage() {
   const [paymentModalOrder, setPaymentModalOrder] = useState<Order | null>(null);
   const [voiceMutedState, setVoiceMutedState] = useState(() => isVoiceMuted());
   const [ticketOrder, setTicketOrder] = useState<Order | null>(null);
+  const staff = isStaffSession();
+  const seenOrderIds = useRef<Set<string> | null>(null);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
@@ -86,8 +89,44 @@ function OrdersPage() {
   // Debounce la recherche
   const debouncedSearch = useDebounce(search, 300);
 
+  const loadStaff = async () => {
+    try {
+      const rows = await staffRpc<Order[]>("staff_orders", { p_limit: 200 });
+      const list = rows ?? [];
+      if (seenOrderIds.current) {
+        const fresh = list.filter((o) => !seenOrderIds.current!.has(o.id));
+        if (fresh.length) {
+          toast.success(`${fresh.length} nouvelle${fresh.length > 1 ? "s" : ""} commande${fresh.length > 1 ? "s" : ""}`);
+          fresh.forEach((o) =>
+            announceNewOrder({ tableNumber: o.table_number, items: o.items ?? [], total: o.total }),
+          );
+        }
+      }
+      seenOrderIds.current = new Set(list.map((o) => o.id));
+      setOrders(list);
+      lastSeenCount.current = list.length;
+      try {
+        const pend = await staffRpc<any[]>("staff_pending_payments");
+        const map: Record<string, any> = {};
+        (pend ?? []).forEach((p) => (map[p.order_id] = p));
+        setPaymentByOrder(map);
+      } catch {
+        /* le cuisinier n'a pas accès aux paiements */
+      }
+    } catch {
+      /* réessai au prochain passage */
+    } finally {
+      setLoading(false);
+    }
+  };
+  useStaffPolling(loadStaff, staff && !!r);
+
   useEffect(() => {
     if (!r) return;
+    if (staff) {
+      void loadStaff();
+      return;
+    }
     let cancelled = false;
     setLoading(true);
 
@@ -169,6 +208,16 @@ function OrdersPage() {
   }, [r]);
 
   const setStatus = async (o: Order, status: OrderStatus) => {
+    if (staff) {
+      try {
+        await staffRpc("staff_set_order_status", { p_order: o.id, p_status: status });
+        setOrders((prev) => prev.map((x) => (x.id === o.id ? { ...x, status } : x)));
+        toast.success(`Commande #${o.id.slice(0, 8)} → ${ORDER_STATUS_LABEL[status]}`);
+      } catch (e) {
+        toast.error((e as Error).message);
+      }
+      return;
+    }
     const { error } = await supabase
       .from("orders" as never)
       .update({ status } as never)
@@ -178,6 +227,23 @@ function OrdersPage() {
   };
 
   const confirmPayment = async (orderId: string) => {
+    if (staff) {
+      try {
+        await staffRpc("staff_confirm_payment", { p_order: orderId });
+        setPaymentByOrder((prev) => {
+          const next = { ...prev };
+          delete next[orderId];
+          return next;
+        });
+        setOrders((prev) =>
+          prev.map((o) => (o.id === orderId ? { ...o, payment_status: "paid" as any } : o)),
+        );
+        toast.success("Paiement validé");
+      } catch (e) {
+        toast.error((e as Error).message);
+      }
+      return;
+    }
     const { error: codeError } = await supabase
       .from("payment_codes" as never)
       .update({ status: "confirmed" } as never)
@@ -472,6 +538,7 @@ function OrdersPage() {
           {paginatedOrders.length < filtered.length && ` (affichage ${paginatedOrders.length})`}
         </p>
         <div className="flex items-center gap-2">
+          {!staff && (
           <button
             onClick={() => {
               setSelectMode((v) => !v);
@@ -493,6 +560,7 @@ function OrdersPage() {
               </>
             )}
           </button>
+          )}
           <div className="flex gap-1">
             {(["date", "total", "status"] as SortField[]).map((field) => (
               <button
@@ -708,11 +776,11 @@ function OrdersPage() {
                   )}
                   {o.status === "served" && o.payment_status !== "paid" && !paymentByOrder[o.id] && (
                     <button
-                      onClick={() => setPaymentModalOrder(o)}
+                      onClick={() => (staff ? confirmPayment(o.id) : setPaymentModalOrder(o))}
                       className="px-4 py-2 rounded-lg border border-emerald/30 bg-emerald-tint text-emerald-deep font-bold text-xs hover:bg-emerald/15 transition-colors inline-flex items-center gap-1.5"
                     >
                       <CreditCard className="w-3.5 h-3.5" />
-                      Générer code paiement
+                      {staff ? "Encaisser (paiement reçu)" : "Générer code paiement"}
                     </button>
                   )}
                   {paymentByOrder[o.id]?.status === "pending" && (
@@ -745,6 +813,7 @@ function OrdersPage() {
                     <Printer className="w-3.5 h-3.5" />
                     Imprimer le ticket
                   </button>
+                  {!staff && (
                   <button
                     onClick={() => deleteOrder(o)}
                     className="px-4 py-2 rounded-lg border border-destructive/20 text-destructive/80 font-bold text-xs hover:bg-destructive/10 hover:border-destructive/40 hover:text-destructive transition-colors flex items-center gap-1.5"
@@ -752,6 +821,7 @@ function OrdersPage() {
                     <Trash2 className="w-3.5 h-3.5" />
                     Supprimer
                   </button>
+                  )}
                 </div>
               </article>
             );

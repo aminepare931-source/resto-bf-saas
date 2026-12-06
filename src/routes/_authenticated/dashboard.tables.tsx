@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRestaurant } from "@/hooks/use-my-restaurant";
+import { isStaffSession, staffRpc } from "@/lib/staff-api";
 import { toast } from "sonner";
 import { Plus, Users, Clock, CheckCircle, XCircle, RefreshCw, Trash2 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
@@ -54,6 +55,8 @@ function TablesPage() {
   useEffect(() => {
     if (r) loadTables();
   }, [r?.id]);
+
+  const staff = isStaffSession();
 
   const loadTables = async () => {
     if (!r) return;
@@ -108,12 +111,16 @@ function TablesPage() {
 
   const updateTableStatus = async (table: RestaurantTable, status: TableStatus) => {
     try {
-      const { error } = await supabase
-        .from("restaurant_tables")
-        .update({ status })
-        .eq("id", table.id);
+      if (staff) {
+        await staffRpc("staff_set_table_status", { p_table: table.id, p_status: status });
+      } else {
+        const { error } = await supabase
+          .from("restaurant_tables")
+          .update({ status })
+          .eq("id", table.id);
 
-      if (error) throw error;
+        if (error) throw error;
+      }
 
       toast.success(`Table ${table.number} → ${TABLE_STATUS_LABEL[status]}`);
       loadTables();
@@ -227,6 +234,7 @@ function TablesPage() {
             </option>
           ))}
         </select>
+        {!staff && (
         <button
           onClick={() => setShowAddModal(true)}
           className="px-4 py-2 rounded-lg bg-terracotta text-white hover:bg-terracotta-deep transition-colors text-sm font-bold flex items-center gap-2"
@@ -234,6 +242,7 @@ function TablesPage() {
           <Plus className="w-4 h-4" />
           Ajouter
         </button>
+        )}
       </div>
 
       {/* Grille des tables */}
@@ -316,12 +325,14 @@ function TablesPage() {
                     Terminé
                   </button>
                 )}
+                {!staff && (
                 <button
                   onClick={() => setDeleteTarget(table)}
                   className="px-3 py-2 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors text-xs inline-flex items-center"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
+                )}
               </div>
             </div>
           ))}

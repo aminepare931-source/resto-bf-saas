@@ -102,11 +102,10 @@ function StaffLoginPage() {
     try {
       // Verify PIN via une fonction sécurisée (le PIN n'est jamais exposé
       // au client, il est comparé côté serveur uniquement)
-      const { data: staffList, error } = await (supabase as any).rpc("staff_verify_pin", {
+      const { data: staff, error } = await (supabase as any).rpc("staff_login", {
         p_staff_id: staffId,
         p_pin: pinCode,
       });
-      const staff = staffList?.[0] ?? null;
 
       if (error || !staff) {
         const attempts = failedAttemptsRef.current + 1;
@@ -129,6 +128,7 @@ function StaffLoginPage() {
       sessionStorage.setItem("staff_id", staff.id);
       sessionStorage.setItem("staff_name", staff.name);
       sessionStorage.setItem("staff_role", staff.role);
+      sessionStorage.setItem("staff_token", staff.token);
       if (staff.restaurant_id) {
         sessionStorage.setItem("staff_restaurant_id", staff.restaurant_id);
       }
@@ -136,11 +136,7 @@ function StaffLoginPage() {
       toast.success(`Bienvenue ${staff.name} !`);
 
       // Redirect based on role
-      if (staff.role === "cuisinier") {
-        window.location.href = "/dashboard/cuisine";
-      } else {
-        window.location.href = "/dashboard";
-      }
+      window.location.href = staff.role === "cuisinier" ? "/dashboard/cuisine" : "/dashboard/commandes";
     } catch (error: any) {
       toast.error(error.message || "Erreur de connexion");
     } finally {
