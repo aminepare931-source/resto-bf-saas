@@ -17,7 +17,7 @@ import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as OfflineRouteImport } from './routes/offline'
 import { Route as SuperAdminRouteImport } from './routes/super-admin'
-import { Route as SlugActualitesRouteImport } from './routes/$slug_.actualites'
+import { Route as SlugLiensRouteImport } from './routes/$slug_.liens'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
 import { Route as AuthAbonnementRouteImport } from './routes/auth/abonnement'
@@ -26,6 +26,8 @@ import { Route as AuthChoisirTemplateRouteImport } from './routes/auth/choisir-t
 import { Route as AuthConnexionRouteImport } from './routes/auth/connexion'
 import { Route as AuthInscriptionRouteImport } from './routes/auth/inscription'
 import { Route as AuthStaffLoginRouteImport } from './routes/auth/staff-login'
+import { Route as SlugActualitesIndexRouteImport } from './routes/$slug_.actualites.index'
+import { Route as SlugActualitesPostIdRouteImport } from './routes/$slug_.actualites.$postId'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAbonnementRouteImport } from './routes/_authenticated/dashboard.abonnement'
 import { Route as AuthenticatedDashboardActualitesRouteImport } from './routes/_authenticated/dashboard.actualites'
@@ -91,9 +93,9 @@ const SuperAdminRoute = SuperAdminRouteImport.update({
   path: '/super-admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SlugActualitesRoute = SlugActualitesRouteImport.update({
-  id: '/$slug_/actualites',
-  path: '/$slug/actualites',
+const SlugLiensRoute = SlugLiensRouteImport.update({
+  id: '/$slug_/liens',
+  path: '/$slug/liens',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -134,6 +136,16 @@ const AuthInscriptionRoute = AuthInscriptionRouteImport.update({
 const AuthStaffLoginRoute = AuthStaffLoginRouteImport.update({
   id: '/auth/staff-login',
   path: '/auth/staff-login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SlugActualitesIndexRoute = SlugActualitesIndexRouteImport.update({
+  id: '/$slug_/actualites/',
+  path: '/$slug/actualites/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SlugActualitesPostIdRoute = SlugActualitesPostIdRouteImport.update({
+  id: '/$slug_/actualites/$postId',
+  path: '/$slug/actualites/$postId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedDashboardIndexRoute =
@@ -294,7 +306,7 @@ export interface FileRoutesByFullPath {
   '/mentions-legales': typeof MentionsLegalesRoute
   '/offline': typeof OfflineRoute
   '/super-admin': typeof SuperAdminRoute
-  '/$slug/actualites': typeof SlugActualitesRoute
+  '/$slug/liens': typeof SlugLiensRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/auth/abonnement': typeof AuthAbonnementRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -303,6 +315,7 @@ export interface FileRoutesByFullPath {
   '/auth/inscription': typeof AuthInscriptionRoute
   '/auth/staff-login': typeof AuthStaffLoginRoute
   '/auth/': typeof AuthIndexRoute
+  '/$slug/actualites/$postId': typeof SlugActualitesPostIdRoute
   '/dashboard/abonnement': typeof AuthenticatedDashboardAbonnementRoute
   '/dashboard/actualites': typeof AuthenticatedDashboardActualitesRoute
   '/dashboard/avis': typeof AuthenticatedDashboardAvisRoute
@@ -326,6 +339,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/tables': typeof AuthenticatedDashboardTablesRoute
   '/dashboard/templates': typeof AuthenticatedDashboardTemplatesRoute
   '/api/geniuspay/platform': typeof ApiGeniuspayPlatformRoute
+  '/$slug/actualites/': typeof SlugActualitesIndexRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/api/geniuspay/order/$restaurantId': typeof ApiGeniuspayOrderRestaurantIdRoute
 }
@@ -337,7 +351,7 @@ export interface FileRoutesByTo {
   '/mentions-legales': typeof MentionsLegalesRoute
   '/offline': typeof OfflineRoute
   '/super-admin': typeof SuperAdminRoute
-  '/$slug/actualites': typeof SlugActualitesRoute
+  '/$slug/liens': typeof SlugLiensRoute
   '/auth/abonnement': typeof AuthAbonnementRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/choisir-template': typeof AuthChoisirTemplateRoute
@@ -345,6 +359,7 @@ export interface FileRoutesByTo {
   '/auth/inscription': typeof AuthInscriptionRoute
   '/auth/staff-login': typeof AuthStaffLoginRoute
   '/auth': typeof AuthIndexRoute
+  '/$slug/actualites/$postId': typeof SlugActualitesPostIdRoute
   '/dashboard/abonnement': typeof AuthenticatedDashboardAbonnementRoute
   '/dashboard/actualites': typeof AuthenticatedDashboardActualitesRoute
   '/dashboard/avis': typeof AuthenticatedDashboardAvisRoute
@@ -368,6 +383,7 @@ export interface FileRoutesByTo {
   '/dashboard/tables': typeof AuthenticatedDashboardTablesRoute
   '/dashboard/templates': typeof AuthenticatedDashboardTemplatesRoute
   '/api/geniuspay/platform': typeof ApiGeniuspayPlatformRoute
+  '/$slug/actualites': typeof SlugActualitesIndexRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/api/geniuspay/order/$restaurantId': typeof ApiGeniuspayOrderRestaurantIdRoute
 }
@@ -381,7 +397,7 @@ export interface FileRoutesById {
   '/mentions-legales': typeof MentionsLegalesRoute
   '/offline': typeof OfflineRoute
   '/super-admin': typeof SuperAdminRoute
-  '/$slug_/actualites': typeof SlugActualitesRoute
+  '/$slug_/liens': typeof SlugLiensRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/auth/abonnement': typeof AuthAbonnementRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -390,6 +406,7 @@ export interface FileRoutesById {
   '/auth/inscription': typeof AuthInscriptionRoute
   '/auth/staff-login': typeof AuthStaffLoginRoute
   '/auth/': typeof AuthIndexRoute
+  '/$slug_/actualites/$postId': typeof SlugActualitesPostIdRoute
   '/_authenticated/dashboard/abonnement': typeof AuthenticatedDashboardAbonnementRoute
   '/_authenticated/dashboard/actualites': typeof AuthenticatedDashboardActualitesRoute
   '/_authenticated/dashboard/avis': typeof AuthenticatedDashboardAvisRoute
@@ -413,6 +430,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/tables': typeof AuthenticatedDashboardTablesRoute
   '/_authenticated/dashboard/templates': typeof AuthenticatedDashboardTemplatesRoute
   '/api/geniuspay/platform': typeof ApiGeniuspayPlatformRoute
+  '/$slug_/actualites/': typeof SlugActualitesIndexRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/api/geniuspay/order/$restaurantId': typeof ApiGeniuspayOrderRestaurantIdRoute
 }
@@ -426,7 +444,7 @@ export interface FileRouteTypes {
     | '/mentions-legales'
     | '/offline'
     | '/super-admin'
-    | '/$slug/actualites'
+    | '/$slug/liens'
     | '/dashboard'
     | '/auth/abonnement'
     | '/auth/callback'
@@ -435,6 +453,7 @@ export interface FileRouteTypes {
     | '/auth/inscription'
     | '/auth/staff-login'
     | '/auth/'
+    | '/$slug/actualites/$postId'
     | '/dashboard/abonnement'
     | '/dashboard/actualites'
     | '/dashboard/avis'
@@ -458,6 +477,7 @@ export interface FileRouteTypes {
     | '/dashboard/tables'
     | '/dashboard/templates'
     | '/api/geniuspay/platform'
+    | '/$slug/actualites/'
     | '/dashboard/'
     | '/api/geniuspay/order/$restaurantId'
   fileRoutesByTo: FileRoutesByTo
@@ -469,7 +489,7 @@ export interface FileRouteTypes {
     | '/mentions-legales'
     | '/offline'
     | '/super-admin'
-    | '/$slug/actualites'
+    | '/$slug/liens'
     | '/auth/abonnement'
     | '/auth/callback'
     | '/auth/choisir-template'
@@ -477,6 +497,7 @@ export interface FileRouteTypes {
     | '/auth/inscription'
     | '/auth/staff-login'
     | '/auth'
+    | '/$slug/actualites/$postId'
     | '/dashboard/abonnement'
     | '/dashboard/actualites'
     | '/dashboard/avis'
@@ -500,6 +521,7 @@ export interface FileRouteTypes {
     | '/dashboard/tables'
     | '/dashboard/templates'
     | '/api/geniuspay/platform'
+    | '/$slug/actualites'
     | '/dashboard'
     | '/api/geniuspay/order/$restaurantId'
   id:
@@ -512,7 +534,7 @@ export interface FileRouteTypes {
     | '/mentions-legales'
     | '/offline'
     | '/super-admin'
-    | '/$slug_/actualites'
+    | '/$slug_/liens'
     | '/_authenticated/dashboard'
     | '/auth/abonnement'
     | '/auth/callback'
@@ -521,6 +543,7 @@ export interface FileRouteTypes {
     | '/auth/inscription'
     | '/auth/staff-login'
     | '/auth/'
+    | '/$slug_/actualites/$postId'
     | '/_authenticated/dashboard/abonnement'
     | '/_authenticated/dashboard/actualites'
     | '/_authenticated/dashboard/avis'
@@ -544,6 +567,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/tables'
     | '/_authenticated/dashboard/templates'
     | '/api/geniuspay/platform'
+    | '/$slug_/actualites/'
     | '/_authenticated/dashboard/'
     | '/api/geniuspay/order/$restaurantId'
   fileRoutesById: FileRoutesById
@@ -557,7 +581,7 @@ export interface RootRouteChildren {
   MentionsLegalesRoute: typeof MentionsLegalesRoute
   OfflineRoute: typeof OfflineRoute
   SuperAdminRoute: typeof SuperAdminRoute
-  SlugActualitesRoute: typeof SlugActualitesRoute
+  SlugLiensRoute: typeof SlugLiensRoute
   AuthAbonnementRoute: typeof AuthAbonnementRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthChoisirTemplateRoute: typeof AuthChoisirTemplateRoute
@@ -565,7 +589,9 @@ export interface RootRouteChildren {
   AuthInscriptionRoute: typeof AuthInscriptionRoute
   AuthStaffLoginRoute: typeof AuthStaffLoginRoute
   AuthIndexRoute: typeof AuthIndexRoute
+  SlugActualitesPostIdRoute: typeof SlugActualitesPostIdRoute
   ApiGeniuspayPlatformRoute: typeof ApiGeniuspayPlatformRoute
+  SlugActualitesIndexRoute: typeof SlugActualitesIndexRoute
   ApiGeniuspayOrderRestaurantIdRoute: typeof ApiGeniuspayOrderRestaurantIdRoute
 }
 
@@ -627,11 +653,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuperAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/$slug_/actualites': {
-      id: '/$slug_/actualites'
-      path: '/$slug/actualites'
-      fullPath: '/$slug/actualites'
-      preLoaderRoute: typeof SlugActualitesRouteImport
+    '/$slug_/liens': {
+      id: '/$slug_/liens'
+      path: '/$slug/liens'
+      fullPath: '/$slug/liens'
+      preLoaderRoute: typeof SlugLiensRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/dashboard': {
@@ -688,6 +714,20 @@ declare module '@tanstack/react-router' {
       path: '/auth/staff-login'
       fullPath: '/auth/staff-login'
       preLoaderRoute: typeof AuthStaffLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$slug_/actualites/': {
+      id: '/$slug_/actualites/'
+      path: '/$slug/actualites'
+      fullPath: '/$slug/actualites/'
+      preLoaderRoute: typeof SlugActualitesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$slug_/actualites/$postId': {
+      id: '/$slug_/actualites/$postId'
+      path: '/$slug/actualites/$postId'
+      fullPath: '/$slug/actualites/$postId'
+      preLoaderRoute: typeof SlugActualitesPostIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/dashboard/': {
@@ -953,7 +993,7 @@ const rootRouteChildren: RootRouteChildren = {
   MentionsLegalesRoute: MentionsLegalesRoute,
   OfflineRoute: OfflineRoute,
   SuperAdminRoute: SuperAdminRoute,
-  SlugActualitesRoute: SlugActualitesRoute,
+  SlugLiensRoute: SlugLiensRoute,
   AuthAbonnementRoute: AuthAbonnementRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthChoisirTemplateRoute: AuthChoisirTemplateRoute,
@@ -961,7 +1001,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthInscriptionRoute: AuthInscriptionRoute,
   AuthStaffLoginRoute: AuthStaffLoginRoute,
   AuthIndexRoute: AuthIndexRoute,
+  SlugActualitesPostIdRoute: SlugActualitesPostIdRoute,
   ApiGeniuspayPlatformRoute: ApiGeniuspayPlatformRoute,
+  SlugActualitesIndexRoute: SlugActualitesIndexRoute,
   ApiGeniuspayOrderRestaurantIdRoute: ApiGeniuspayOrderRestaurantIdRoute,
 }
 export const routeTree = rootRouteImport

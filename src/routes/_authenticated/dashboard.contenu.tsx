@@ -1,4 +1,4 @@
-import { SOCIAL_KEYS, SOCIAL_META } from "@/components/public/SocialBar";
+import { SocialSettings } from "@/components/dashboard/SocialSettings";
 import { usePlanAccess } from "@/lib/plans";
 import { useMyRestaurant } from "@/hooks/use-my-restaurant";
 import { createFileRoute } from "@tanstack/react-router";
@@ -248,23 +248,12 @@ function ContentPage() {
         )}
 
         {canSocial && (
-          <Section title="Réseaux sociaux">
-            <p className="text-xs text-muted-foreground mb-2">
-              Collez le lien de votre page ou écrivez simplement votre nom (@moncompte). Les boutons
-              apparaissent sur votre site, et vos clients vont directement sur vos réseaux. WhatsApp
-              utilise le numéro de vos Paramètres.
-            </p>
-            {SOCIAL_KEYS.map((k) => (
-              <Field
-                key={k}
-                label={SOCIAL_META[k].label}
-                value={form.social_links[k] ?? ""}
-                onChange={(v) =>
-                  setForm((f) => ({ ...f, social_links: { ...f.social_links, [k]: v } }))
-                }
-                placeholder={SOCIAL_META[k].placeholder}
-              />
-            ))}
+          <Section title="Réseaux sociaux et page de liens">
+            <SocialSettings
+              restaurantId={restoId}
+              value={form.social_links}
+              onChange={(v) => setForm((f) => ({ ...f, social_links: v }))}
+            />
           </Section>
         )}
 
