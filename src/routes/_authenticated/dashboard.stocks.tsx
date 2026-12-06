@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { StockCardSkeleton, KpiCardSkeleton } from "@/components/ui/skeleton";
 import type { StockItem } from "@/types";
+import { isStaffSession, staffRpc } from "@/lib/staff-api";
 
 export const Route = createFileRoute("/_authenticated/dashboard/stocks")({
   component: StocksPage,
@@ -53,6 +54,8 @@ function StocksPage() {
     unit: "kg",
   });
 
+  const staff = isStaffSession();
+
   useEffect(() => {
     if (r) loadStocks();
   }, [r?.id]);
@@ -62,6 +65,10 @@ function StocksPage() {
 
     try {
       setLoading(true);
+      if (staff) {
+        setItems(((await staffRpc<unknown[]>("staff_stock_list")) ?? []) as unknown as StockItem[]);
+        return;
+      }
       const { data, error } = await supabase
         .from("stock_items")
         .select("*")
@@ -121,6 +128,13 @@ function StocksPage() {
     const status = newQty <= item.min_quantity ? (newQty === 0 ? "critical" : "low") : "ok";
 
     try {
+      if (staff) {
+        await staffRpc("staff_stock_set", { p_item: item.id, p_qty: newQty });
+        if (newQty === 0) toast.warning(`Stock épuisé : ${item.name}`);
+        else if (status === "low") toast.warning(`Stock bas : ${item.name} (${newQty} ${item.unit})`);
+        loadStocks();
+        return;
+      }
       const { error } = await supabase
         .from("stock_items")
         .update({
@@ -260,6 +274,7 @@ function StocksPage() {
           <option value="low">Bas</option>
           <option value="critical">Critique</option>
         </select>
+        {!staff && (
         <button
           onClick={() => setShowAddModal(true)}
           className="px-4 py-2 rounded-lg bg-terracotta text-white hover:bg-terracotta-deep transition-colors text-sm font-bold flex items-center gap-2"
@@ -267,6 +282,7 @@ function StocksPage() {
           <Plus className="w-4 h-4" />
           Ajouter
         </button>
+        )}
       </div>
 
       {/* Liste des stocks */}
@@ -345,12 +361,14 @@ function StocksPage() {
                   >
                     +1
                   </button>
+                  {!staff && (
                   <button
                     onClick={() => setDeleteTarget(item)}
                     className="px-3 py-2 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 text-xs"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
+                  )}
                 </div>
               </div>
             );

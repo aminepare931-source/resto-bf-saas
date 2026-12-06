@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { isStaffSession, staffRpc } from "@/lib/staff-api";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRestaurant } from "@/hooks/use-my-restaurant";
 import { usePlanAccess } from "@/lib/plans";
@@ -112,14 +113,23 @@ function StatisticsPage() {
       // Basé sur les commandes réelles (servies ou payées), disponibles pour
       // TOUS les plans — les factures restent optionnelles/premium et ne
       // reflètent pas forcément toutes les ventes.
-      const { data: rawOrders, error } = await supabase
-        .from("orders" as never)
-        .select("*")
-        .eq("restaurant_id", r.id)
-        .in("status", ["served", "paid"])
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
+      let rawOrders: unknown[] | null;
+      if (isStaffSession()) {
+        rawOrders = await staffRpc<unknown[]>("staff_orders", {
+          p_statuses: ["served", "paid"],
+          p_since: yearAgo.toISOString(),
+          p_limit: 2000,
+        });
+      } else {
+        const res = await supabase
+          .from("orders" as never)
+          .select("*")
+          .eq("restaurant_id", r.id)
+          .in("status", ["served", "paid"])
+          .order("created_at", { ascending: false });
+        if (res.error) throw res.error;
+        rawOrders = res.data as unknown[] | null;
+      }
 
       type OrderRow = {
         created_at: string;

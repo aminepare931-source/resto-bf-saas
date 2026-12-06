@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRestaurant } from "@/hooks/use-my-restaurant";
 import { useRealtimeSubscription, useNotificationSound } from "@/hooks/use-realtime";
@@ -21,6 +21,7 @@ import { OrderCardSkeleton } from "@/components/ui/skeleton";
 import type { Order, OrderStatus } from "@/types";
 import { formatCurrency } from "@/types";
 import { announceNewOrder, isVoiceMuted, setVoiceMuted } from "@/lib/voice";
+import { isStaffSession, staffRpc, useStaffPolling } from "@/lib/staff-api";
 
 export const Route = createFileRoute("/_authenticated/dashboard/cuisine")({
   component: CuisinePage,
@@ -89,9 +90,41 @@ function CuisinePage() {
   const [voiceMutedState, setVoiceMutedState] = useState(() => isVoiceMuted());
   const playSound = useNotificationSound();
 
+  const staff = isStaffSession();
+  const seenIds = useRef<Set<string> | null>(null);
+
+  const loadStaffOrders = async () => {
+    try {
+      const rows = await staffRpc<Order[]>("staff_orders", {
+        p_statuses: ["new", "in_kitchen", "ready"],
+      });
+      const list = [...(rows ?? [])].reverse();
+      if (seenIds.current) {
+        const fresh = list.filter((o) => o.status === "new" && !seenIds.current!.has(o.id));
+        if (fresh.length) {
+          toast.success("Nouvelle commande !", { duration: 5000 });
+          playSound();
+          fresh.forEach((o) =>
+            announceNewOrder({ tableNumber: o.table_number, items: o.items ?? [], total: o.total }),
+          );
+        }
+      }
+      seenIds.current = new Set(list.map((o) => o.id));
+      setOrders(list);
+    } catch {
+      /* réseau instable : on réessaie au prochain passage */
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Chargement initial
   useEffect(() => {
     if (!r) return;
+    if (staff) {
+      void loadStaffOrders();
+      return;
+    }
     let cancelled = false;
 
     (async () => {
@@ -113,11 +146,13 @@ function CuisinePage() {
     };
   }, [r]);
 
+  useStaffPolling(loadStaffOrders, staff && !!r);
+
   // Abonnement temps réel
   useRealtimeSubscription<Order>({
     table: "orders",
     restaurantId: r?.id || "",
-    enabled: !!r,
+    enabled: !!r && !staff,
     onInsert: (newOrder) => {
       if (["new", "in_kitchen", "ready"].includes(newOrder.status)) {
         setOrders((prev) => [...prev, newOrder]);
@@ -144,6 +179,19 @@ function CuisinePage() {
   });
 
   const setStatus = async (orderId: string, status: string) => {
+    if (staff) {
+      try {
+        await staffRpc("staff_set_order_status", { p_order: orderId, p_status: status });
+        setOrders((prev) =>
+          ["new", "in_kitchen", "ready"].includes(status)
+            ? prev.map((o) => (o.id === orderId ? { ...o, status: status as OrderStatus } : o))
+            : prev.filter((o) => o.id !== orderId),
+        );
+      } catch (e) {
+        toast.error((e as Error).message);
+      }
+      return;
+    }
     const { error } = await supabase
       .from("orders" as never)
       .update({ status } as never)

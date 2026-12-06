@@ -6,6 +6,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Lock } from "lucide-react";
 import { usePlanAccess } from "@/lib/plans";
+import { clearStaffSession, staffToken, staffRpc } from "@/lib/staff-api";
+import { GuidedTour } from "@/components/onboarding/GuidedTour";
+import { buildOwnerTour } from "@/components/onboarding/tour-steps";
 import { UpgradeCard } from "@/components/UpgradeCard";
 import {
   LayoutDashboard,
@@ -13,6 +16,7 @@ import {
   ConciergeBell,
   ChefHat,
   Armchair,
+  CircleHelp,
   CalendarDays,
   Images,
   ImagePlus,
@@ -98,9 +102,9 @@ const staffNav: Record<string, NavItem[]> = {
     { to: "/dashboard/chat", label: "Chat", icon: MessagesSquare },
   ],
   manager: [
-    { to: "/dashboard", label: "Aperçu", icon: LayoutDashboard, exact: true },
     { to: "/dashboard/commandes", label: "Commandes", icon: ConciergeBell },
     { to: "/dashboard/cuisine", label: "Cuisine", icon: ChefHat },
+    { to: "/dashboard/tables", label: "Tables", icon: Armchair },
     { to: "/dashboard/stocks", label: "Stocks", icon: Package },
     { to: "/dashboard/statistiques", label: "Statistiques", icon: BarChart3 },
     { to: "/dashboard/chat", label: "Chat", icon: MessagesSquare },
@@ -168,8 +172,13 @@ function DashboardLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [resto, setResto] = useState<Restaurant | null>(null);
   const [open, setOpen] = useState(false);
-  const [staffRole, setStaffRole] = useState<string | null>(null);
-  const [staffName, setStaffName] = useState<string | null>(null);
+  // Lus tout de suite (et non après un effet) pour qu'un employé ne voie jamais une page interdite, même une fraction de seconde
+  const [staffRole, setStaffRole] = useState<string | null>(() =>
+    typeof window !== "undefined" && staffToken() ? sessionStorage.getItem("staff_role") : null,
+  );
+  const [staffName, setStaffName] = useState<string | null>(() =>
+    typeof window !== "undefined" && staffToken() ? sessionStorage.getItem("staff_name") : null,
+  );
 
   useEffect(() => {
     (async () => {
@@ -178,6 +187,12 @@ function DashboardLayout() {
       const name = sessionStorage.getItem("staff_name");
 
       if (role && name) {
+        // Session ouverte avant la mise à jour (sans jeton) : on demande de se reconnecter
+        if (!staffToken()) {
+          clearStaffSession();
+          window.location.href = "/auth/staff-login";
+          return;
+        }
         setStaffRole(role);
         setStaffName(name);
         return;
@@ -196,11 +211,15 @@ function DashboardLayout() {
   }, []);
 
   const signOut = async () => {
-    // Clear staff session
-    sessionStorage.removeItem("staff_id");
-    sessionStorage.removeItem("staff_name");
-    sessionStorage.removeItem("staff_role");
-    sessionStorage.removeItem("staff_restaurant_id");
+    // Clear staff session (le jeton est aussi supprimé côté base)
+    if (staffToken()) {
+      try {
+        await staffRpc("staff_logout");
+      } catch {
+        /* déjà expirée */
+      }
+    }
+    clearStaffSession();
 
     await supabase.auth.signOut();
     toast.success("Déconnexion réussie");
@@ -223,8 +242,69 @@ function DashboardLayout() {
   const currentLocked = currentRule ? isLocked(pathname.replace(/\/$/, "")) : false;
   const nav = isStaff && staffRole ? staffNav[staffRole] || [] : adminNav;
 
+  // Visite guidée : se lance toute seule à la première connexion du propriétaire
+  const [tourOpen, setTourOpen] = useState(false);
+  const tourKey = resto ? `restobf_tour_done_${resto.id}` : "";
+  useEffect(() => {
+    if (isStaff || !resto || access.loading) return;
+    let done = false;
+    try {
+      done = localStorage.getItem(tourKey) === "1";
+    } catch {
+      done = true; // pas de stockage : on ne harcèle pas
+    }
+    if (done) return;
+    const t = window.setTimeout(() => {
+      if (pathname.replace(/\/$/, "") === "/dashboard") setTourOpen(true);
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, [resto?.id, isStaff, access.loading]);
+
+  useEffect(() => {
+    const start = () => {
+      if (pathname.replace(/\/$/, "") !== "/dashboard") navigate({ to: "/dashboard" });
+      window.setTimeout(() => setTourOpen(true), 350);
+    };
+    window.addEventListener("restobf:start-tour", start);
+    return () => window.removeEventListener("restobf:start-tour", start);
+  }, [pathname]);
+
+  const tourSteps = buildOwnerTour({
+    restaurantName: resto?.name,
+    hasSite: !!resto?.slug,
+    available: (route) => adminNav.some((n) => n.to === route) && !isLocked(route),
+  });
+  const closeTour = (completed: boolean) => {
+    setTourOpen(false);
+    setOpen(false);
+    try {
+      localStorage.setItem(tourKey, "1");
+    } catch {
+      /* ignore */
+    }
+    if (completed) toast.success("Visite terminée. Suivez la liste Premiers pas pour continuer.");
+  };
+
+  // Un employé ne peut ouvrir que les pages de son rôle (même en tapant l'adresse à la main)
+  const staffPath = pathname.replace(/\/$/, "") || "/dashboard";
+  const staffBlocked =
+    isStaff && nav.length > 0 && !nav.some((n) => (n.exact ? staffPath === n.to : staffPath.startsWith(n.to)));
+  useEffect(() => {
+    if (staffBlocked) navigate({ to: nav[0].to });
+  }, [staffBlocked]);
+
   return (
     <div className="min-h-screen flex bg-background">
+      <GuidedTour
+        steps={tourSteps}
+        open={tourOpen}
+        onClose={closeTour}
+        onStep={(st) => {
+          // Sur mobile le menu est caché : on l'ouvre quand l'étape le montre
+          const inNav = !!st.target && st.target.startsWith("/dashboard/");
+          if (window.innerWidth < 1024) setOpen(inNav);
+        }}
+      />
       {/* Mobile overlay */}
       {open && (
         <div
@@ -285,6 +365,7 @@ function DashboardLayout() {
             <Link
               key={n.to}
               to={n.to}
+              data-tour={n.to}
               onClick={() => setOpen(false)}
               className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${
                 isActive(n.to, n.exact)
@@ -312,6 +393,18 @@ function DashboardLayout() {
         </nav>
 
         <div className="p-3 border-t border-border space-y-1">
+          {!isStaff && (
+            <button
+              onClick={() => {
+                setOpen(false);
+                window.dispatchEvent(new Event("restobf:start-tour"));
+              }}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-muted-foreground hover:bg-surface-warm hover:text-terracotta transition-colors"
+            >
+              <CircleHelp className="w-[18px] h-[18px] shrink-0" />
+              <span>Visite guidée</span>
+            </button>
+          )}
           {!isStaff && (
             <Link
               to="/auth/choisir-template"
@@ -351,7 +444,7 @@ function DashboardLayout() {
           <Breadcrumbs />
           {currentLocked && currentRule ? (
             <UpgradeCard title={currentRule.label} plan={resto?.plan} />
-          ) : (
+          ) : staffBlocked ? null : (
             <Outlet />
           )}
         </main>

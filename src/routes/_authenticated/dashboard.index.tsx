@@ -6,6 +6,7 @@ import { useMyRestaurant } from "@/hooks/use-my-restaurant";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { SubscribeContactModal } from "@/components/SubscribeContactModal";
 import { toast } from "sonner";
+import { OnboardingChecklist } from "@/components/onboarding/OnboardingChecklist";
 import {
   ShoppingBag,
   Utensils,
@@ -260,7 +261,10 @@ export function DashboardHome() {
 
         {/* Lien du site public — visible et copiable/partageable partout */}
         {publicUrl && (
-          <div className="relative z-10 mt-3 flex items-center gap-2 p-2 pl-3.5 rounded-xl border border-border bg-card flex-wrap">
+          <div
+            data-tour="site-link"
+            className="relative z-10 mt-3 flex items-center gap-2 p-2 pl-3.5 rounded-xl border border-border bg-card flex-wrap"
+          >
             <a
               href={publicUrl}
               target="_blank"
@@ -299,6 +303,17 @@ export function DashboardHome() {
           </div>
         )}
       </div>
+
+      {/* PREMIERS PAS */}
+      {r && !statsLoading && (
+        <OnboardingChecklist
+          restaurantId={r.id}
+          template={r.template ?? null}
+          menuCount={counts.menu}
+          hasSite={!!r.slug}
+          onStartTour={() => window.dispatchEvent(new Event("restobf:start-tour"))}
+        />
+      )}
 
       {/* SUBSCRIPTION STATUS BANNER */}
       {(status === "trial" || !status) && (
