@@ -104,6 +104,7 @@ export function DashboardHome() {
             .from("orders")
             .select("total")
             .eq("restaurant_id", r.id)
+            .in("status", ["served", "paid"])
             .gte("created_at", startOfToday.toISOString()),
           supabase
             .from("reviews")
